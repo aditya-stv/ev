@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AMTEAD EVCI Security Console</title>
+  <meta name="description" content="AMTEAD unsupervised DDoS detection and 5-tier mitigation console for EV charging infrastructure, running the trained Deep SVDD + Contractive AE ensemble on the CICEV2023 test split.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230e1115'/%3E%3Cpath d='M18 5 L9 18 H15 L13 27 L23 13 H17 Z' fill='%234d8fd6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M18 5 L9 18 H15 L13 27 L23 13 H17 Z" fill="currentColor"/>
+    </svg>
+    <div class="brand-text">
+      <div class="brand-title">AMTEAD <span class="brand-sep">|</span> EVCI Security Console</div>
+      <div class="brand-sub">Unsupervised DDoS detection &amp; graduated mitigation for EV charging authentication</div>
+    </div>
+  </div>
+
+  <div class="sys-strip">
+    <div class="sys-item"><span class="sys-label">Model</span><span class="sys-val">Deep SVDD + CAE</span></div>
+    <div class="sys-item"><span class="sys-label">Fusion</span><span class="sys-val mono" id="sysFusion">--</span></div>
+    <div class="sys-item"><span class="sys-label">Threshold τ</span><span class="sys-val mono" id="sysTau">--</span></div>
+    <div class="sys-item"><span class="sys-label">Dataset</span><span class="sys-val">CICEV2023 test split</span></div>
+    <div class="sys-item"><span class="sys-label">Plant state</span><span class="state-chip" id="plantState">--</span></div>
+    <div class="sys-item"><span class="sys-label">Link</span><span class="link-state" id="linkState"><i></i><b>CONNECTING</b></span></div>
+    <div class="sys-item clock"><span class="sys-label">Local time</span><span class="sys-val mono" id="clock">--:--:--</span></div>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="Operator controls">
+  <div class="tool-group">
+    <button class="btn" id="btnPlay" title="Run stream (Space)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Run</button>
+    <button class="btn" id="btnPause" title="Pause stream (Space)"><svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>Hold</button>
+    <button class="btn" id="btnStep" title="Evaluate next window (→)"><svg viewBox="0 0 16 16"><path d="M3 2.5v11l7-5.5zM11 2.5h2v11h-2z"/></svg>Step</button>
+  </div>
+
+  <div class="tool-group">
+    <span class="tool-label">Rate</span>
+    <div class="segmented" id="speedGroup" role="radiogroup" aria-label="Playback rate"></div>
+  </div>
+
+  <div class="tool-group">
+    <label class="tool-label" for="filterSelect">Stream</label>
+    <select class="select" id="filterSelect">
+      <option value="ALL">All traffic (1,188 windows)</option>
+      <option value="ATTACK_ONLY">Attack windows only</option>
+      <option value="NORMAL_ONLY">Normal windows only</option>
+    </select>
+  </div>
+
+  <div class="tool-group">
+    <label class="tool-label" for="jumpInput">Window</label>
+    <input class="input mono" id="jumpInput" list="seqList" placeholder="Seq ID, e.g. GS_1_W1425" autocomplete="off">
+    <datalist id="seqList"></datalist>
+    <button class="btn" id="btnJump">Go</button>
+  </div>
+
+  <div class="tool-group right">
+    <span class="progress mono" id="progressText">-- / --</span>
+    <button class="btn" id="btnReset" title="Clear session counters">Reset session</button>
+    <button class="btn btn-primary" id="btnEvaluate" title="Evaluate every window of the active stream">Evaluate full split</button>
+  </div>
+</nav>
+
+<main class="grid">
+
+  <!-- Nodes -->
+  <section class="panel p-nodes">
+    <header class="panel-head"><h2>Monitored Nodes</h2><span class="panel-meta">CICEV2023 profiling targets</span></header>
+    <div class="node-list" id="nodeList"></div>
+  </section>
+
+  <!-- Current window -->
+  <section class="panel p-window">
+    <header class="panel-head">
+      <h2>Active Window</h2>
+      <span class="panel-meta mono" id="winSeq">--</span>
+    </header>
+    <div class="kv-row">
+      <div class="kv"><span>Node</span><b class="mono" id="winNode">--</b></div>
+      <div class="kv"><span>Samples</span><b class="mono" id="winRange">--</b></div>
+      <div class="kv"><span>Ground truth</span><b id="winTruth">--</b></div>
+      <div class="kv"><span>AMTEAD verdict</span><b id="winPred">--</b></div>
+      <div class="kv"><span>Outcome</span><b id="winOutcome">--</b></div>
+    </div>
+    <div class="hpc-head">
+      <span>Hardware performance counter overhead (%)</span>
+      <span class="hpc-key"><i class="key-feat"></i>Feature window (last 20 of 25 samples)</span>
+    </div>
+    <div class="hpc-stack">
+      <div class="hpc-row"><div class="hpc-label"><b>CPU cycles</b><span class="mono" id="hpcCyc">--</span></div><div class="spark"><canvas id="sparkCycles"></canvas></div></div>
+      <div class="hpc-row"><div class="hpc-label"><b>Instructions</b><span class="mono" id="hpcIns">--</span></div><div class="spark"><canvas id="sparkInstr"></canvas></div></div>
+      <div class="hpc-row"><div class="hpc-label"><b>Branches</b><span class="mono" id="hpcBr">--</span></div><div class="spark"><canvas id="sparkBranch"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- Mitigation -->
+  <section class="panel p-mitigation">
+    <header class="panel-head"><h2>Mitigation Enforcement</h2><span class="panel-meta">5-tier graduated response</span></header>
+    <div class="tier-display" id="tierDisplay">
+      <div>
+        <div class="tier-caption">Active action</div>
+        <div class="tier-name" id="tierName">--</div>
+        <div class="tier-desc" id="tierDesc">--</div>
+      </div>
+      <div class="capacity">
+        <div class="tier-caption">Admitted capacity</div>
+        <div class="capacity-val mono" id="capacityVal">--</div>
+      </div>
+    </div>
+    <div class="conf-block">
+      <div class="conf-head"><span>Confidence</span><b class="mono" id="confVal">--</b></div>
+      <div class="conf-scale" id="confScale">
+        <div class="conf-band b0"></div><div class="conf-band b1"></div><div class="conf-band b2"></div><div class="conf-band b3"></div><div class="conf-band b4"></div>
+        <div class="conf-marker" id="confMarker"></div>
+      </div>
+      <div class="conf-ticks mono"><span>0</span><span>0.20</span><span>0.40</span><span>0.60</span><span>0.80</span><span>1</span></div>
+    </div>
+    <ol class="tier-ladder" id="tierLadder"></ol>
+    <div class="formula mono" id="confFormula">--</div>
+  </section>
+
+  <!-- Score trend -->
+  <section class="panel p-trend">
+    <header class="panel-head">
+      <h2>Ensemble Anomaly Score</h2>
+      <span class="legend">
+        <span><i class="dot normal"></i>Normal (truth)</span>
+        <span><i class="dot attack"></i>Attack (truth)</span>
+        <span><i class="ring"></i>Misclassified</span>
+        <span><i class="line tau"></i>τ</span>
+        <span><i class="line tier"></i>Tier edges</span>
+      </span>
+    </header>
+    <div class="chart-box"><canvas id="trendChart"></canvas></div>
+  </section>
+
+  <!-- Pipeline -->
+  <section class="panel p-pipeline">
+    <header class="panel-head"><h2>Inference Pipeline</h2><span class="panel-meta">live, per window</span></header>
+    <ol class="pipeline" id="pipeline">
+      <li><div class="stage"><b>Feature extraction</b><span>48 features · 7 categories</span></div><div class="stage-val mono" id="pvFeat">--</div><div class="stage-lat mono" id="plFeat">--</div></li>
+      <li><div class="stage"><b>StandardScaler</b><span>μ = 0, σ = 1</span></div><div class="stage-val mono" id="pvScale">--</div><div class="stage-lat mono" id="plScale">--</div></li>
+      <li><div class="stage"><b>Deep SVDD</b><span>‖φ(x) − c‖²</span></div><div class="stage-val mono" id="pvSvdd">--</div><div class="stage-lat mono" id="plSvdd">--</div></li>
+      <li><div class="stage"><b>Contractive AE</b><span>‖x − g(f(x))‖²</span></div><div class="stage-val mono" id="pvCae">--</div><div class="stage-lat mono" id="plCae">--</div></li>
+      <li><div class="stage"><b>Fusion</b><span id="fusionEq">w₁·s₁ + w₂·s₂</span></div><div class="stage-val mono" id="pvFuse">--</div><div class="stage-lat mono" id="plFuse">--</div></li>
+    </ol>
+    <div class="meters">
+      <div class="meter"><div class="meter-head"><span>SVDD (normalised)</span><b class="mono" id="mSvdd">--</b></div><div class="meter-track"><div class="meter-fill svdd" id="mSvddFill"></div></div></div>
+      <div class="meter"><div class="meter-head"><span>CAE (normalised)</span><b class="mono" id="mCae">--</b></div><div class="meter-track"><div class="meter-fill cae" id="mCaeFill"></div></div></div>
+    </div>
+    <div class="budget">
+      <div class="meter-head"><span>End-to-end latency vs 100 ms budget</span><b class="mono" id="latVal">--</b></div>
+      <div class="meter-track"><div class="meter-fill lat" id="latFill"></div></div>
+      <div class="budget-foot mono" id="latStats">--</div>
+    </div>
+  </section>
+
+  <!-- Performance -->
+  <section class="panel p-perf">
+    <header class="panel-head"><h2>Detection Performance</h2><span class="panel-meta mono" id="evalCount">0 windows</span></header>
+    <div class="cm">
+      <div class="cm-corner">Actual ↓ / Predicted →</div>
+      <div class="cm-h">Normal</div><div class="cm-h">Attack</div>
+      <div class="cm-v">Normal</div>
+      <div class="cm-cell good"><b class="mono" id="cmTN">0</b><span>TN</span></div>
+      <div class="cm-cell bad"><b class="mono" id="cmFP">0</b><span>FP</span></div>
+      <div class="cm-v">Attack</div>
+      <div class="cm-cell bad"><b class="mono" id="cmFN">0</b><span>FN</span></div>
+      <div class="cm-cell good"><b class="mono" id="cmTP">0</b><span>TP</span></div>
+    </div>
+    <table class="metric-table">
+      <thead><tr><th>Metric</th><th>Session</th><th>Full test set</th></tr></thead>
+      <tbody id="metricBody"></tbody>
+    </table>
+    <div class="verify mono" id="verifyLine">--</div>
+  </section>
+
+  <!-- Tier distribution -->
+  <section class="panel p-dist">
+    <header class="panel-head"><h2>Mitigation Distribution by Class</h2><span class="panel-meta">session vs full test set</span></header>
+    <div class="dist" id="distBlock"></div>
+    <div class="dist-legend" id="distLegend"></div>
+  </section>
+
+  <!-- Event log -->
+  <section class="panel p-log">
+    <header class="panel-head">
+      <h2>Event Log</h2>
+      <label class="check"><input type="checkbox" id="alarmsOnly"> Actions &amp; errors only</label>
+    </header>
+    <div class="log-wrap">
+      <table class="log-table">
+        <thead><tr><th>Time</th><th>Node</th><th>Window</th><th>Score</th><th>Conf</th><th>Action</th><th>Truth</th><th>Result</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="panel p-features">
+    <header class="panel-head">
+      <h2>48-Feature Vector</h2>
+      <span class="panel-meta">raw value · standardised z-score (deviation from training-normal mean)</span>
+    </header>
+    <div class="feature-grid" id="featureGrid"></div>
+  </section>
+
+</main>
+
+<footer class="statusbar mono">
+  <span id="sbModel">--</span>
+  <span id="sbSplit">--</span>
+  <span id="sbNorm">--</span>
+  <span id="sbUptime">--</span>
+</footer>
+
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

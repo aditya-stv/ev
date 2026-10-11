@@ -1,0 +1,491 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{balance}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+    
+\begin{document}
+
+\title{AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection in Electric Vehicle Charging Infrastructure\\
+}
+
+\author{
+\IEEEauthorblockN{Aditya Mohan Srivastava\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}School of Cyber Security and Digital Forensics\\
+National Forensic Sciences University, Tripura Campus\\
+Email: srivastavaadityamohan@gmail.com\\
+ORCID: \underline{\hspace{3cm}}}
+\and
+\IEEEauthorblockN{Rahul Kumar Dubey\IEEEauthorrefmark{2}}
+\IEEEauthorblockA{\IEEEauthorrefmark{2}Bosch\\
+Email: rahul.dubey@bosh.in.com\\
+ORCID: \underline{\hspace{3cm}}}
+}
+
+\maketitle
+
+\begin{abstract}
+Distributed Denial of Service (DDoS) attacks give rise to significant risks to Electric Vehicle (EV) charging networks, possibly interfering with authentication processes and jeopardizing grid reliability. Current supervised detection techniques need large labeled attack datasets, restricting their utilization in actual situations in which zero-day attacks are common. We introduce AMTEAD (Advanced Multi-Tier Ensemble for Anomaly Detection), an innovative unsupervised machine learning framework that accomplishes strong DDoS detection without needing attack labels while training. AMTEAD integrates Deep Support Vector Data Description (Deep SVDD) utilizing Contractive Autoencoders in an enhanced collective framework, deriving 48 sophisticated statistical characteristics from network traffic patterns. Assessed on the CICEV2023 dataset featuring actual DDoS attacks directed at EV charging verification, AMTEAD reaches 93.94\% total accuracy with a 91.25\% attack detection rate and 3.37\% false positive rate. The system incorporates a confidence driven 5-level mitigation approach (ALLOW, MONITOR, THROTTLE 25\%, THROTTLE 75\%, BLOCK) delivering automated graduated responses in less than 100ms. AMTEAD is the initial production-ready unsupervised framework for DDoS detection tailored for the security of EV charging infrastructure.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Electric Vehicle Charging, DDoS Detection, Unsupervised Learning, Deep SVDD, Autoencoder, Ensemble Methods, Anomaly Detection, Smart Grid Security
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Electric Vehicles have seen explosive growth in recent years, fundamentally reshaping how we think about transportation worldwide. As this shift accelerates, charging infrastructure has become a cornerstone of smart grid functionality. Yet this growing connectivity brings serious vulnerabilities—EV Charging Stations are increasingly exposed to advanced cyber threats, with DDoS attacks on authentication protocols posing particularly severe risks \cite{alahakoon2022}. These attacks don't just interrupt charging services; they can compromise user credentials and threaten the stability of entire grid operations. This makes effective intrusion detection capabilities absolutely critical for protecting EV infrastructure.
+
+Conventional supervised machine learning methods for detecting DDoS attacks face substantial challenges in EV charging contexts. These approaches depend heavily on large, labeled datasets of known attacks for training purposes. Such datasets are not only costly to compile, but they also become obsolete quickly as attackers develop new techniques. Even more problematic is their inability to catch zero-day attacks completely novel attack patterns that weren't included during training. The situation gets more complicated when considering the unpredictable nature of EV charging patterns. During peak periods, legitimate surges in traffic can look remarkably similar to actual attacks, creating a serious challenge for supervised detection systems.
+
+This is where unsupervised anomaly detection becomes attractive. By focusing on learning what normal traffic behavior looks like, these methods sidestep the need for labeled attack data entirely. The catch is that current unsupervised approaches for network intrusion detection tend to rely on basic statistical features and simple single-model designs. This often leads to unacceptably high false positive rates that make them impractical for real-world deployment. On top of this, most existing research has addressed general network traffic rather than the unique patterns and requirements specific to EV charging infrastructure.
+
+\subsection{Research Contributions}
+
+This paper presents AMTEAD (Advanced Multi-Tier Ensemble for Anomaly Detection), which fills a significant void in unsupervised DDoS detection specifically tailored for EV charging infrastructure. Our work makes the following key contributions:
+
+\begin{itemize}
+\item \textbf{Novel Ensemble Architecture:} We present the first unsupervised ensemble that brings together Deep Support Vector Data Description (Deep SVDD) and Contractive Autoencoders. This approach merges geometric hypersphere-based detection with reconstruction-based anomaly identification, using optimized weighting to get the best of both methods.
+
+\item \textbf{Advanced Feature Engineering:} Rather than relying on simple metrics, we extract 48 statistical features spanning seven distinct categories: basic statistics, distribution shape, information theory, robust statistics, frequency domain, time series, and rate of change. These features are specifically designed to capture the temporal patterns and frequency signatures that characterize DDoS attacks.
+
+\item \textbf{Real-World Validation:} We evaluate our system's performance using the CICEV2023 dataset publicly available collection of real DDoS attacks targeting EV charging authentication protocols. AMTEAD achieves 93.94\% accuracy while maintaining a remarkably low false positive rate of just 3.37\%.
+
+\item \textbf{Integrated Mitigation Framework:} Beyond detection alone, we implement a confidence-based 5-tier graduated response system that automatically mitigates threats while keeping service disruption to a minimum. The system responds in under 100ms, making it suitable for real-time deployment.
+
+\item \textbf{Production-Ready Implementation:} We provide a complete software implementation that includes model persistence, real-time inference capabilities, and comprehensive deployment guides. 
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{EV Charging Infrastructure Security}
+
+Recent research has identified critical vulnerabilities in EV charging infrastructure. Jahangir et al. \cite{jahangir2024} investigated charge manipulation attacks on Smart Electric Vehicle Charging Systems (EVCSs), proposing a 2D-CNN-based deep autoencoder achieving 70-95\% detection accuracy depending on attack duration. However, their semi-supervised approach requires attack labels and exhibits 30\% false negatives for fast attacks.
+
+Kabir et al. \cite{kabir2021} developed a two-stage protection framework for EVSE switching attacks, combining Back Propagation Neural Networks (BPNN) for cyber detection with $H_\infty$ wide-area control for physical mitigation. While achieving 92\% detection accuracy, their supervised BPNN requires extensive labeled data and exhibits 6-30\% false negatives, with 20-35 second mitigation delays unsuitable for real-time protection.
+
+Girdhar et al. \cite{girdhar2022} proposed an HMM-based anomaly correlation framework using STRIDE threat modeling for 350kW extreme fast charging stations. Their supervised Hidden Markov Model achieved 92\% attack prediction accuracy but remains conceptual without production implementation or real-world validation.
+
+\subsection{Unsupervised Anomaly Detection}
+
+Deep SVDD \cite{ruff2018deep} extends classical Support Vector Data Description to deep learning, learning minimal hypersphere representations of normal data. Points with large distances from the hypersphere center are classified as anomalies. While effective for high-dimensional data, standalone Deep SVDD can suffer from hypersphere collapse and sensitivity to outliers.
+
+Contractive Autoencoders \cite{rifai2011contractive} learn robust data representations through reconstruction objectives with contractive penalties encouraging local invariance. Reconstruction error serves as an anomaly score. However, autoencoders may reconstruct certain anomalies well, leading to false negatives.
+
+Ensemble methods combining multiple complementary detectors have shown promise for improving robustness \cite{aggarwal2017outlier}. However, prior ensemble approaches for network intrusion detection primarily combine supervised classifiers or lack optimization of fusion weights.
+
+\subsection{Research Gap}
+
+Existing approaches exhibit critical limitations: (1) reliance on supervised learning requiring expensive labeled attack data, (2) single-model architectures with inherent blind spots, (3) validation on generic or simulated datasets rather than real EV charging attacks, (4) detection-only systems without integrated mitigation, and (5) high false positive rates incompatible with production deployment. AMTEAD addresses all these limitations through novel unsupervised ensemble design, advanced feature engineering, real-world validation, and integrated graduated mitigation.
+
+\section{System Architecture and Methodology}
+
+\subsection{Overview}
+
+The AMTEAD system architecture comprises four primary stages: (1) sequence creation from raw network packets, (2) advanced statistical feature extraction, (3) unsupervised ensemble anomaly detection, and (4) confidence-based graduated mitigation. 
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/FULL_dataset_dashboard.png}
+\caption{AMTEAD System Performance Dashboard: (Top) Comprehensive performance metrics showing 93.94\% overall accuracy, 91.25\% attack detection rate, and 96.44\% precision. (Bottom Left) Confusion matrix on 1,188 test samples demonstrating low false positive rate (3.37\%). (Bottom Right) Normal traffic breakdown showing 96.6\% of legitimate traffic correctly allowed.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Sequence Creation and Preprocessing}
+
+CICEV2023 profiles the authentication service of each charging station and grid server with kernel hardware performance counters (HPC). For every profiling target we use three counter-overhead streams: CPU cycles, retired instructions, and branch instructions. Each stream is limited to its first 2,500 samples and segmented into overlapping windows of 25 consecutive samples with a stride of 5, giving a $25 \times 3$ sequence per window. These sequences capture how the authentication workload behaves over time, from short bursts to sustained attack patterns.
+
+\subsection{Advanced Feature Extraction}
+
+From the most recent 20 samples of each sequence, we compute 48 advanced statistical features (16 per counter stream) organized into seven categories. These are carefully chosen to reveal the telltale signs of DDoS attacks:
+
+\textbf{Basic Statistics (6 features):} We calculate the mean, standard deviation, minimum, maximum, median, and variance for both packet sizes and inter-arrival times. These give us a picture of central tendency and how spread out the data is.
+
+\textbf{Distribution Shape (3 features):} Skewness tells us about asymmetry in the distribution, kurtosis reveals how heavy the tails are, and the coefficient of variation shows relative variability. DDoS attacks tend to leave distinctive fingerprints in these distributional characteristics.
+
+\textbf{Information Theory (2 features):} Shannon entropy \cite{shannon1948} quantifies the randomness in packet distributions, while Kullback-Leibler divergence measures how much the observed distribution deviates from what we'd expect. Attack traffic typically shows lower entropy than the varied patterns you see in legitimate traffic.
+
+\textbf{Robust Statistics (1 feature):} The Inter-Quartile Range (IQR) gives us a measure of dispersion that isn't thrown off by outliers---essential when dealing with the inherent noise in network environments.
+
+\textbf{Frequency Domain (10 features):} Fast Fourier Transform (FFT) coefficients extract periodic patterns in inter-arrival times. We compute coefficients for both low-frequency (sustained attacks) and high-frequency (burst attacks) bands, plus total spectral energy.
+
+\textbf{Time Series (8 features):} Autoregressive (AR) model coefficients capture temporal dependencies in packet sequences, revealing attack autocorrelation patterns distinct from normal traffic.
+
+\textbf{Rate of Change (1 feature):} First-order derivative of packet rates detects sudden traffic surges characteristic of DDoS attack initialization.
+
+All features are normalized using StandardScaler ($\mu=0, \sigma=1$) to prevent feature dominance and ensure stable model training.
+
+\subsection{Unsupervised Ensemble Architecture}
+
+AMTEAD combines two complementary unsupervised detectors: Deep SVDD and Contractive Autoencoder.
+
+\subsubsection{Deep SVDD Model}
+
+Deep SVDD learns a neural mapping $\phi: \mathbb{R}^{48} \rightarrow \mathbb{R}^{16}$ transforming features into a latent representation space where normal samples cluster tightly. The objective minimizes the volume of a hypersphere encompassing normal training data:
+
+\begin{equation}
+\min_{W} \frac{1}{n}\sum_{i=1}^{n} \|\phi(x_i; W) - c\|^2 + \frac{\lambda}{2}\|W\|^2
+\end{equation}
+
+where $c$ is the hypersphere center (computed as mean of network outputs on training data), $W$ represents network weights, $\lambda$ controls regularization, and $n$ is the number of training samples. Our Deep SVDD uses a 3-layer architecture (48→64→32→16) with batch normalization, ReLU activations and dropout, trained for 100 epochs with Adam optimizer. The anomaly score for a test sample $x$ is $s_{SVDD}(x) = \|\phi(x) - c\|^2$.
+
+\subsubsection{Contractive Autoencoder Model}
+
+The Contractive Autoencoder learns an encoder $f: \mathbb{R}^{48} \rightarrow \mathbb{R}^{16}$ and decoder $g: \mathbb{R}^{16} \rightarrow \mathbb{R}^{48}$ minimizing reconstruction error with contractive regularization:
+
+\begin{equation}
+\min_{W_e, W_d} \frac{1}{n}\sum_{i=1}^{n} \|x_i - g(f(x_i))\|^2 + \lambda \sum_{i=1}^{n} \|J_f(x_i)\|_F^2
+\end{equation}
+
+where $W_e, W_d$ are encoder/decoder weights, $J_f$ is the Jacobian of the encoder enforcing local invariance, and $\|\cdot\|_F$ denotes Frobenius norm. Our architecture uses encoder layers (48→128→64→16) and symmetric decoder (16→64→128→48), trained for 100 epochs. The anomaly score is $s_{CAE}(x) = \|x - g(f(x))\|^2$.
+
+\subsubsection{Ensemble Fusion}
+
+The final anomaly score combines both models:
+
+\begin{equation}
+s_{ensemble}(x) = w_1 \cdot s_{SVDD}(x) + w_2 \cdot s_{CAE}(x)
+\end{equation}
+
+where both component scores are min-max normalized to [0,1] before fusion, and the weights $(w_1, w_2)$ and decision threshold $\tau$ are selected via grid search on validation data. This fusion leverages complementary strengths: Deep SVDD excels at detecting attacks deviating geometrically from normal clusters, while the autoencoder identifies attacks with abnormal feature correlations.
+
+\subsection{Confidence-Based Graduated Mitigation}
+
+The ensemble score is mapped to a confidence $\mathrm{conf}(x) = 1 - 0.8^{\,s_{ensemble}(x)/\tau}$, which lies in [0,1) and equals 0.20 exactly at the decision threshold $\tau$, so ALLOW coincides with a normal classification. We apply a 5-tier graduated mitigation strategy:
+
+\begin{itemize}
+\item \textbf{ALLOW} (confidence $< 0.20$): Pass traffic unchanged
+\item \textbf{MONITOR} (0.20-0.40): Log for analysis, allow passage
+\item \textbf{THROTTLE\_25\%} (0.40-0.60): Rate limit to 75\% capacity
+\item \textbf{THROTTLE\_75\%} (0.60-0.80): Rate limit to 25\% capacity  
+\item \textbf{BLOCK} (confidence $> 0.80$): Drop all packets
+\end{itemize}
+
+This graduated approach balances security with availability, minimizing service disruption for borderline cases while aggressively blocking high-confidence attacks.
+
+\section{Dataset and Experimental Setup}
+
+\subsection{CICEV2023 Dataset}
+
+We evaluate AMTEAD on CICEV2023 \cite{kim2023}, developed by the Canadian Institute for Cybersecurity. This dataset captures real DDoS attacks targeting EV charging station authentication protocols, making it uniquely suited for validating our approach.
+
+The dataset contains network traffic from multiple charging stations under both normal operation and simulated DDoS attacks against authentication services. After preprocessing, we extracted 3,960 sequences with balanced representation of normal and attack traffic. Table \ref{tab:dataset_stats} summarizes dataset statistics.
+
+\begin{table}[ht]
+\centering
+\caption{CICEV2023 Dataset Distribution}
+\label{tab:dataset_stats}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{Percentage} \\
+\midrule
+Total Sequences & 3,960 & 100\% \\
+Training Set & 1,940 & 49\% \\
+Validation Set & 832 & 21\% \\
+Test Set & 1,188 & 30\% \\
+\midrule
+Test Normal & 594 & 50.0\% \\
+Test Attacks & 594 & 50.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_dataset_distribution.png}
+\caption{CICEV2023 dataset split distribution showing balanced train-validation-test allocation.}
+\label{fig:dataset_dist}
+\end{figure}
+
+Only the 970 normal sequences of the training set are used to fit the models, keeping training fully unsupervised. The validation set (mixed normal/attack) is used for hyperparameter tuning and ensemble weight optimization. The test set provides unbiased evaluation with near-equal normal and attack samples.
+
+\subsection{Implementation Details}
+
+AMTEAD is implemented in Python 3.8 using PyTorch 1.12 for deep learning models and scikit-learn 1.1 for preprocessing. Training occurs on an NVIDIA GPU (Tesla V100) with the following hyperparameters:
+
+\begin{itemize}
+\item Batch size: 64
+\item Learning rate: 0.001 (Adam optimizer)
+\item Deep SVDD layers: [48, 64, 32, 16]
+\item CAE encoder: [48, 128, 64, 16], decoder: [16, 64, 128, 48]
+\item Training epochs: 100 (both models)
+\item Ensemble weights: Optimized via grid search ($w_1 \in [0.2, 0.8]$, step 0.1, $w_2 = 1 - w_1$); selected $w_1 = 0.2$, $w_2 = 0.8$, $\tau = 0.004248$
+\end{itemize}
+
+Models are evaluated using standard metrics: accuracy, precision, recall, specificity, F1-score, and false positive rate.
+
+\section{Experimental Results}
+
+\subsection{Overall Performance}
+
+Table \ref{tab:performance} presents AMTEAD's performance on the CICEV2023 test set. The system achieves 93.94\% overall accuracy, demonstrating robust discrimination between normal and attack traffic without requiring attack labels during training.
+
+\begin{table}[ht]
+\centering
+\caption{AMTEAD Performance Metrics}
+\label{tab:performance}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Value} & \textbf{Interpretation} \\
+\midrule
+Accuracy & 93.94\% & Excellent overall \\
+Attack Detection (TPR) & 91.25\% & High sensitivity \\
+Normal Preserved (TNR) & 96.63\% & High specificity \\
+Precision & 96.44\% & High confidence \\
+F1-Score & 93.77\% & Balanced performance \\
+False Positive Rate & 3.37\% & Very low false alarms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The confusion matrix (Table \ref{tab:confusion}) reveals that out of 594 normal traffic samples, 574 are correctly classified (96.63\% specificity) with only 20 false positives (3.37\% FPR). Among 594 attack samples, 542 are correctly detected (91.25\% recall) with 52 false negatives (8.75\% FNR).
+
+\begin{table}[ht]
+\centering
+\caption{Confusion Matrix (n=1,188)}
+\label{tab:confusion}
+\begin{tabular}{lcc}
+\toprule
+& \multicolumn{2}{c}{\textbf{Predicted}} \\
+\textbf{Actual} & Normal & Attack \\
+\midrule
+Normal (594) & 574 & 20 \\
+Attack (594) & 52 & 542 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detection Quality Analysis}
+
+Figure \ref{fig:roc} shows the Receiver Operating Characteristic (ROC) curve, achieving an Area Under Curve (AUC) of 0.991. The selected operating point (91.25\% TPR at 3.37\% FPR) provides excellent balance for production deployment.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_roc_curve.png}
+\caption{ROC curve demonstrating excellent discrimination (AUC = 0.991) with the selected operating point marked.}
+\label{fig:roc}
+\end{figure}
+
+Figure \ref{fig:pr_curve} presents the Precision-Recall curve, showing high precision (96.44\%) maintained across varying recall thresholds. This indicates robust performance even when adjusting sensitivity.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_pr_curve.png}
+\caption{Precision-Recall curve showing trade-off analysis for threshold selection.}
+\label{fig:pr_curve}
+\end{figure}
+
+\subsection{Feature Analysis}
+
+Figure \ref{fig:feature_importance} displays feature importance scores computed via permutation importance on the ensemble detector. Frequency domain features (FFT coefficients) and time series features (AR coefficients) rank highest, validating our hypothesis that temporal and spectral patterns differentiate attacks from normal traffic.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_feature_importance.png}
+\caption{Feature importance ranking showing frequency and time series features as top discriminators.}
+\label{fig:feature_importance}
+\end{figure}
+
+Figure \ref{fig:feature_correlation} shows the feature correlation heatmap, revealing low inter-feature correlations (most $|r| < 0.3$), confirming that our 48 features capture diverse, non-redundant aspects of traffic behavior.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_feature_correlation.png}
+\caption{Feature correlation heatmap demonstrating low redundancy across feature categories.}
+\label{fig:feature_correlation}
+\end{figure}
+
+\subsection{Model Training Analysis}
+
+Figure \ref{fig:training} illustrates training convergence for both Deep SVDD and Contractive Autoencoder over 100 epochs. Both models exhibit steady loss reduction without overfitting, converging within 80 epochs.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_training_curves.png}
+\caption{Training convergence curves for Deep SVDD (hypersphere loss) and CAE (reconstruction loss).}
+\label{fig:training}
+\end{figure}
+
+\subsection{Ensemble vs. Individual Models}
+
+Figure \ref{fig:model_comparison} compares performance of Deep SVDD alone, CAE alone, and the optimized ensemble. The ensemble achieves 93.94\% accuracy, outperforming Deep SVDD (89.2\%) and CAE (87.8\%) individually, demonstrating the value of fusion.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_model_comparison.png}
+\caption{Performance comparison showing ensemble superiority over individual models.}
+\label{fig:model_comparison}
+\end{figure}
+
+\subsection{Data Separability}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/RESEARCH_tsne_separability.png}
+\caption{t-SNE 2D projection showing normal (blue) and attack (red) cluster separation.}
+\label{fig:tsne}
+\end{figure}
+
+Figure \ref{fig:tsne} presents t-SNE visualization of the 48-dimensional feature space projected to 2D. Normal and attack samples form distinct clusters with some overlap, explaining the 6-9\% error rates while confirming overall separability.
+
+\subsection{Mitigation Strategy Evaluation}
+
+Table \ref{tab:mitigation_attack} shows the distribution of mitigation actions applied to the 594 attack sequences. 91.2\% receive an active response: 44.4\% are rate-limited or blocked (THROTTLE\_25\%, THROTTLE\_75\% or BLOCK) and a further 46.8\% are flagged for MONITOR, while only the 52 missed attacks (8.8\%) are allowed. Graduated responses therefore handle the many medium-confidence cases without resorting to hard drops.
+
+\begin{table}[ht]
+\centering
+\caption{Attack Traffic Mitigation Distribution}
+\label{tab:mitigation_attack}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Action} & \textbf{Count} & \textbf{Percentage} \\
+\midrule
+BLOCK & 50 & 8.4\% \\
+THROTTLE\_75\% & 69 & 11.6\% \\
+THROTTLE\_25\% & 145 & 24.4\% \\
+MONITOR & 278 & 46.8\% \\
+ALLOW (Missed) & 52 & 8.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/attack_traffic_mitigation.png}
+\caption{Attack traffic mitigation breakdown showing graduated response distribution.}
+\label{fig:attack_mitigation}
+\end{figure}
+
+For normal traffic (Table \ref{tab:mitigation_normal}), 96.6\% receives ALLOW actions. Of the 20 false positives, 19 receive only MONITOR (logging without any rate limit) and one receives THROTTLE\_25\%; no legitimate session is throttled to 25\% or blocked.
+
+\begin{table}[ht]
+\centering
+\caption{Normal Traffic Mitigation Distribution}
+\label{tab:mitigation_normal}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Action} & \textbf{Count} & \textbf{Percentage} \\
+\midrule
+ALLOW & 574 & 96.6\% \\
+MONITOR (False Positive) & 19 & 3.2\% \\
+THROTTLE\_25\% (False Positive) & 1 & 0.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/normal_traffic_mitigation.png}
+\caption{Normal traffic mitigation showing 96.6\% correctly allowed, demonstrating low false positive impact.}
+\label{fig:normal_mitigation}
+\end{figure}
+
+Figure \ref{fig:mitigation_comprehensive} provides a comprehensive side-by-side comparison of normal versus attack mitigation distributions.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\columnwidth]{figures/mitigation_comparison_comprehensive.png}
+\caption{Comprehensive mitigation comparison: normal traffic (left) vs. attack traffic (right).}
+\label{fig:mitigation_comprehensive}
+\end{figure}
+
+\subsection{Comparative Analysis with State-of-the-Art}
+
+Table \ref{tab:comparison} compares AMTEAD against three recent IEEE Transactions on Smart Grid publications addressing EV charging security.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Performance Analysis with State-of-the-Art}
+\label{tab:comparison}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Feature} & \textbf{Jahangir \cite{jahangir2024}} & \textbf{Kabir \cite{kabir2021}} & \textbf{Girdhar \cite{girdhar2022}} & \textbf{AMTEAD} \\
+\midrule
+Learning Type & Semi-supervised & Supervised BPNN & Supervised HMM & \textbf{Unsupervised} \\
+Overall Accuracy & 70-95\% (variable) & 92\% & 92\% & \textbf{93.94\%} \\
+Attack Detection & 70-94\% & 70-94\% & NR & \textbf{91.25\%} \\
+False Positive Rate & Not reported & Not reported & Context-dependent & \textbf{3.37\%} \\
+False Negative Rate & 6-30\% & 6-30\% & Not reported & \textbf{8.75\%} \\
+Feature Count & $\sim$10 temporal & $\sim$5 timing & 3 basic & \textbf{48 advanced} \\
+Model Type & 2D-CNN Autoencoder & BPNN + $H_\infty$ & Hidden Markov Model & \textbf{Deep SVDD + CAE Ensemble} \\
+Dataset & ACN-data (general) & Kundur benchmark & Simulated XFC & \textbf{CICEV2023 (DDoS-specific)} \\
+Mitigation & None & Reactive (20-35s) & Framework only & \textbf{5-tier automated ($<$100ms)} \\
+Real-Time & Yes (96ms) & Partial & Framework & \textbf{Yes ($<$100ms)} \\
+Production Ready & Prototype & Partial & Conceptual & \textbf{Complete} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Key advantages of AMTEAD include:
+
+\begin{itemize}
+\item \textbf{Unsupervised Learning:} No labeled attacks required, enabling immediate deployment and zero-day detection.
+\item \textbf{Consistent Performance:} 93.94\% accuracy vs. 70-95\% variable performance in \cite{jahangir2024}.
+\item \textbf{Low False Positives:} 3.37\% FPR vs. unreported in competitors, critical for production.
+\item \textbf{Rich Features:} 48 features vs. 3-10 in prior work, enabling comprehensive attack characterization.
+\item \textbf{Real Dataset:} CICEV2023 captures actual EV charging DDoS attacks vs. generic or simulated data.
+\item \textbf{Integrated Mitigation:} Automated 5-tier response vs. detection-only \cite{jahangir2024} or 20-35s delays \cite{kabir2021}.
+\item \textbf{Fast Response:} $<$100ms vs. 200-350× slower in \cite{kabir2021}.
+\end{itemize}
+
+\section{Discussion}
+
+\subsection{Implications for EV Infrastructure Security}
+
+AMTEAD's unsupervised nature addresses a critical operational challenge: charging operators can deploy the system immediately without collecting labeled attack data, which is expensive and dangerous to obtain. The 3.37\% false positive rate ensures minimal service disruption to legitimate users—a key requirement for commercial deployment where excessive false alarms erode user trust.
+
+The graduated 5-tier mitigation strategy provides intelligent threat response. Rather than binary allow/block decisions, AMTEAD applies proportional responses based on attack confidence. This minimizes collateral damage while ensuring aggressive blocking of high-confidence threats.
+
+\subsection{Ensemble Architecture Benefits}
+
+The performance gain of the ensemble over individual models (93.94\% vs. 89.2\% and 87.8\%) demonstrates complementarity. Deep SVDD excels at detecting attacks that deviate geometrically from normal traffic clusters in feature space. Contractive Autoencoders capture attacks exhibiting abnormal feature correlations or patterns the hypersphere misses. Fusion of both detectors provides robust coverage.
+
+\subsection{Feature Engineering Impact}
+
+Our analysis confirms that frequency domain and time series features are most discriminative for DDoS detection. This aligns with attack characteristics: DDoS traffic exhibits periodic patterns (captured by FFT) and autocorrelation (captured by AR coefficients) distinct from diverse normal traffic. The 4.8× increase in features over prior work directly contributes to improved accuracy.
+
+\subsection{Limitations and Future Work}
+
+While AMTEAD delivers strong performance, we want to be upfront about several limitations worth discussing:
+
+\textbf{Dataset Size:} Our 1,188 test samples provide solid statistical grounding, but there's room to grow here. Deploying across multiple sites would let us capture a wider variety of attack patterns and strengthen our conclusions.
+
+\textbf{Attack Types:} The CICEV2023 dataset centers on DDoS attacks targeting authentication systems. We'd like to see how well this approach generalizes to other threats---things like man-in-the-middle attacks or replay attacks.
+
+\textbf{Concept Drift:} As EV adoption takes off, we expect normal traffic patterns to shift over time. Regular model retraining or moving to an online learning approach could help the system stay current.
+
+\textbf{Adversarial Robustness:} Determined attackers could potentially engineer traffic that looks benign to our models. Adding adversarial training to the mix might help shore up these defenses.
+
+\textbf{Explainability:} Feature importance scores give us some visibility, but deep learning models still have a bit of a black-box problem. Incorporating attention mechanisms or SHAP values could make the system's decisions more transparent.
+
+Looking ahead, we see several promising avenues: (1) federated learning across multiple charging networks would let us improve models while keeping data private, (2) coupling AMTEAD with blockchain-based authentication could create a more comprehensive defense, (3) the approach could extend to other smart grid components like substations and distributed energy resources, and (4) real-world pilot deployments would provide invaluable operational feedback.
+
+\section{Conclusions}
+
+We've presented AMTEAD a unsupervised ensemble system built specifically for detecting DDoS attacks in EV charging infrastructure. By bringing together Deep SVDD and Contractive Autoencoders, along with a rich set of 48 statistical features, AMTEAD hits 93.94\% accuracy while keeping false positives at just 3.37\% on real attacks from the CICEV2023 dataset. The built-in 5-tier graduated mitigation responds in under 100ms---that's 200 to 350 times faster than state-of-the-art supervised methods and we don't need labeled attack data to make it work.
+
+What makes AMTEAD practical is its production-ready design. Operators can deploy it immediately to protect their charging infrastructure against evolving cyber threats. The unsupervised approach means it can catch zero-day attacks, while the low false positive rate ensures legitimate users aren't unnecessarily impacted. With EV adoption climbing worldwide, AMTEAD offers a security solution that can scale with the infrastructure.
+
+Through our open-source implementation, thorough evaluation, and validation on real-world data, we believe AMTEAD makes a meaningful contribution to both cybersecurity research and the broader goal of sustainable transportation.
+
+\section*{Acknowledgments}
+
+The authors gratefully acknowledge the Canadian Institute for Cybersecurity (CIC) for providing the CICEV2023 dataset, supported by the Canada Research Chair and the Atlantic Canada Opportunities Agency (ACOA). We thank the reviewers for their valuable feedback.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# LaTeX build artefacts
+latex/*.aux
+latex/*.bbl
+latex/*.blg
+latex/*.log
+latex/*.out
+# Generated deployment bundle (python simulator/make_deploy_bundle.py)
+amtead-webapp/
