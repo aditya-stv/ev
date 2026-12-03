@@ -7,6 +7,11 @@ hardware-performance-counter traces of the CICEV2023 dataset.
 
 **Live console:** https://adityastviitm-amtead.hf.space
 
+> **Status (Dec 2026): results under revision.** An audit found that the headline numbers below
+> come from a single scenario, a random split of overlapping windows and test-batch score
+> normalisation. A leakage-free re-evaluation is in progress on branch `rework-v2`; see
+> `AUDIT.md`. Treat the table below as a legacy result.
+
 ## Results (CICEV2023 test split, n = 1,188)
 
 | Metric | Value |
