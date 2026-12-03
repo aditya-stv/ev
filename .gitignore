@@ -10,3 +10,7 @@ latex/*.log
 latex/*.out
 # Generated deployment bundle (python simulator/make_deploy_bundle.py)
 amtead-webapp/
+__pycache__/
+*.pyc
+.pytest_cache/
+results/scores/
