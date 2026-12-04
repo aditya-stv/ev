@@ -3,13 +3,17 @@ AMTEAD-v2 EVCI Security Console - Server
 ========================================
 FastAPI + WebSocket server. Every streamed step runs the released AMTEAD-v2 detector live on an
 authentic CICEV2023 test window (rotated-blocked protocol, sample-disjoint from training), updates the
-host's CUSUM and admission tier, checks the live decision against the offline evaluation, and
-broadcasts telemetry to all connected consoles.
+host's CUSUM and admission tier, and checks the live decision against the offline evaluation.
+
+Each connected console (browser tab) has its own playback session: position, filter, speed,
+run/hold state, counters and streaming state. One visitor pausing or resetting never affects another.
 """
 
 import sys
 import time
 import asyncio
+import threading
+import uuid
 from collections import deque
 from pathlib import Path
 from typing import Optional
@@ -31,21 +35,23 @@ from engine import AMTEADv2Engine  # noqa: E402
 STATIC_DIR = SIM_DIR / "static"
 SPEEDS = (0.5, 1.0, 2.0, 5.0, 10.0)
 BASE_INTERVAL_S = 1.0
+MAX_CLIENTS = 200
 
 app = FastAPI(title="AMTEAD-v2 EVCI Security Console")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 data_mgr = CICEVDataManager()
 engine = AMTEADv2Engine()
-
-control = {"is_running": True, "speed": 1.0}
-clients: set[WebSocket] = set()
-step_lock = asyncio.Lock()
-last_step: Optional[dict] = None
-stream = {"idx": None, "state": None}   # streaming state after the last live window
+engine_lock = threading.Lock()   # the detector is shared by all sessions
 
 
-def new_session():
+class ControlCommand(BaseModel):
+    action: str
+    value: Optional[str] = None
+    client: Optional[str] = None
+
+
+def new_counters():
     return {
         "tn": 0, "fp": 0, "fn": 0, "tp": 0,
         "alarms": {"normal": 0, "attack": 0},
@@ -58,69 +64,149 @@ def new_session():
     }
 
 
-session = new_session()
+class Session:
+    """Playback state of one console."""
+
+    def __init__(self, cid: str):
+        self.cid = cid
+        self.ws: Optional[WebSocket] = None
+        self.task: Optional[asyncio.Task] = None
+        self.lock = asyncio.Lock()
+        self.is_running, self.speed = True, 1.0
+        self.set_filter("ALL")
+        self.counters = new_counters()
+        self.stream = {"idx": None, "state": None}
+        self.last_step: Optional[dict] = None
+        self.touched = time.time()
+
+    def set_filter(self, name: str):
+        self.filter, self.indices = data_mgr.resolve_filter(name)
+        self.position = -1
+
+    def next_index(self) -> int:
+        self.position = (self.position + 1) % len(self.indices)
+        return self.indices[self.position]
+
+    def control_state(self) -> dict:
+        return {"is_running": self.is_running, "speed": self.speed, "filter": self.filter,
+                "progress": {"position": self.position + 1, "total": len(self.indices)}}
+
+    # ---------------------------------------------------------------- accounting
+    def account(self, record: dict, result: dict):
+        c = self.counters
+        y, p = record["true_label"], result["pred_label"]
+        c[{(0, 0): "tn", (0, 1): "fp", (1, 0): "fn", (1, 1): "tp"}[(y, p)]] += 1
+        cls = "attack" if y else "normal"
+        c["tiers"][cls][result["mitigation_action"]] += 1
+        c["alarms"][cls] += int(result["alarm"])
+        st = c["stations"][record["station_id"]]
+        st["evaluated"] += 1
+        st["exceed"] += p
+        st["alarms"] += int(result["alarm"])
+        st["last_tier"] = result["mitigation_action"]
+        st["last_score"] = result["score"]
+        st["last_cusum"] = result["cusum"]
+        st["last_label"] = y
+        st["last_seq"] = record["seq_id"]
+
+    def snapshot(self) -> dict:
+        c = self.counters
+        tn, fp, fn, tp = c["tn"], c["fp"], c["fn"], c["tp"]
+        n = tn + fp + fn + tp
+        lat = list(c["latency"])
+
+        def pct(a, b):
+            return round(100.0 * a / b, 2) if b else None
+
+        return {
+            "evaluated": n, "tn": tn, "fp": fp, "fn": fn, "tp": tp,
+            "accuracy": pct(tp + tn, n),
+            "attack_recall": pct(tp, tp + fn),
+            "normal_recall": pct(tn, tn + fp),
+            "precision": pct(tp, tp + fp),
+            "f1": pct(2 * tp, 2 * tp + fp + fn),
+            "false_positive_rate": pct(fp, tn + fp),
+            "alarm_rate_normal": pct(c["alarms"]["normal"], tn + fp),
+            "alarm_rate_attack": pct(c["alarms"]["attack"], tp + fn),
+            "tiers": c["tiers"],
+            "stations": c["stations"],
+            "latency_mean": round(float(np.mean(lat)), 2) if lat else None,
+            "latency_p99": round(float(np.percentile(lat, 99)), 2) if lat else None,
+            "verified": c["verified"], "mismatch": c["mismatch"],
+            "uptime_s": int(time.time() - c["started"]),
+        }
+
+    # ---------------------------------------------------------------- stepping
+    def prev_state(self, idx: int) -> dict:
+        """Continue the live CUSUM within a segment; otherwise resume from the stored offline state."""
+        recs = data_mgr.records
+        if (self.stream["idx"] is not None and self.stream["idx"] == idx - 1
+                and recs[idx - 1]["segment"] == recs[idx]["segment"]):
+            return self.stream["state"]
+        return recs[idx]["state_prev"]
+
+    def build_step(self, idx: int) -> dict:
+        record = data_mgr.records[idx]
+        window = np.column_stack([record["raw_signal"][k] for k in core.METRICS]).astype(float)
+        with engine_lock:
+            result, state = engine.infer(window, record["station_id"], self.prev_state(idx))
+        self.stream.update(idx=idx, state=state)
+        self.counters["verified" if matches(record, result) else "mismatch"] += 1
+        self.counters["latency"].append(result["latency_ms"])
+        self.account(record, result)
+        return {
+            "type": "step",
+            "timestamp": time.strftime("%H:%M:%S"),
+            "record": {
+                **{k: record[k] for k in ("seq_id", "station_id", "station_role", "window_idx", "start",
+                                          "true_label", "raw_signal", "attack_type", "gaussian", "run",
+                                          "segment", "trace")},
+                "station_label": core.HOST_LABEL.get(record["station_id"], record["station_id"]),
+                **result,
+                "is_correct": record["true_label"] == result["pred_label"],
+            },
+            "stats": self.snapshot(),
+            "control": self.control_state(),
+        }
+
+    def evaluate_all(self):
+        """Account every window of the active stream from the offline evaluation (verified identical live)."""
+        self.counters = new_counters()
+        self.position = -1
+        for _ in range(len(self.indices)):
+            r = data_mgr.records[self.next_index()]
+            self.account(r, r)
+            self.counters["verified"] += 1
+        self.stream.update(idx=None, state=None)
+
+    async def send(self, payload: dict):
+        if self.ws is not None:
+            try:
+                await self.ws.send_json(payload)
+            except Exception:
+                pass
+
+    async def advance(self, idx: Optional[int] = None):
+        async with self.lock:
+            if idx is None:
+                idx = self.next_index()
+            payload = await asyncio.to_thread(self.build_step, idx)
+            self.last_step = payload
+        await self.send(payload)
+
+    async def ticker(self):
+        while True:
+            try:
+                if self.is_running:
+                    await self.advance()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                print(f"[Ticker {self.cid[:8]}] {e!r}")
+            await asyncio.sleep(BASE_INTERVAL_S / self.speed)
 
 
-class ControlCommand(BaseModel):
-    action: str
-    value: Optional[str] = None
-
-
-def account(record: dict, result: dict):
-    y, p = record["true_label"], result["pred_label"]
-    session[{(0, 0): "tn", (0, 1): "fp", (1, 0): "fn", (1, 1): "tp"}[(y, p)]] += 1
-    cls = "attack" if y else "normal"
-    session["tiers"][cls][result["mitigation_action"]] += 1
-    session["alarms"][cls] += int(result["alarm"])
-    st = session["stations"][record["station_id"]]
-    st["evaluated"] += 1
-    st["exceed"] += p
-    st["alarms"] += int(result["alarm"])
-    st["last_tier"] = result["mitigation_action"]
-    st["last_score"] = result["score"]
-    st["last_cusum"] = result["cusum"]
-    st["last_label"] = y
-    st["last_seq"] = record["seq_id"]
-
-
-def session_snapshot() -> dict:
-    tn, fp, fn, tp = session["tn"], session["fp"], session["fn"], session["tp"]
-    n = tn + fp + fn + tp
-    lat = list(session["latency"])
-
-    def pct(a, b):
-        return round(100.0 * a / b, 2) if b else None
-
-    return {
-        "evaluated": n, "tn": tn, "fp": fp, "fn": fn, "tp": tp,
-        "accuracy": pct(tp + tn, n),
-        "attack_recall": pct(tp, tp + fn),
-        "normal_recall": pct(tn, tn + fp),
-        "precision": pct(tp, tp + fp),
-        "f1": pct(2 * tp, 2 * tp + fp + fn),
-        "false_positive_rate": pct(fp, tn + fp),
-        "alarm_rate_normal": pct(session["alarms"]["normal"], tn + fp),
-        "alarm_rate_attack": pct(session["alarms"]["attack"], tp + fn),
-        "tiers": session["tiers"],
-        "stations": session["stations"],
-        "latency_mean": round(float(np.mean(lat)), 2) if lat else None,
-        "latency_p99": round(float(np.percentile(lat, 99)), 2) if lat else None,
-        "verified": session["verified"], "mismatch": session["mismatch"],
-        "uptime_s": int(time.time() - session["started"]),
-    }
-
-
-def control_state() -> dict:
-    return {**control, "filter": data_mgr.active_filter, "progress": data_mgr.progress()}
-
-
-def prev_state(idx: int) -> dict:
-    """Continue the live CUSUM within a segment; otherwise resume from the stored offline state."""
-    recs = data_mgr.records
-    if (stream["idx"] is not None and stream["idx"] == idx - 1
-            and recs[idx - 1]["segment"] == recs[idx]["segment"]):
-        return stream["state"]
-    return recs[idx]["state_prev"]
+sessions: dict[str, Session] = {}
 
 
 def matches(r: dict, live: dict) -> bool:
@@ -130,63 +216,17 @@ def matches(r: dict, live: dict) -> bool:
             and abs(live["cusum"] - r["cusum"]) <= 1e-4)
 
 
-def build_step(idx: int) -> dict:
-    record = data_mgr.records[idx]
-    window = np.column_stack([record["raw_signal"][k] for k in core.METRICS]).astype(float)
-    result, state = engine.infer(window, record["station_id"], prev_state(idx))
-    stream.update(idx=idx, state=state)
-
-    session["verified" if matches(record, result) else "mismatch"] += 1
-    session["latency"].append(result["latency_ms"])
-    account(record, result)
-
-    return {
-        "type": "step",
-        "timestamp": time.strftime("%H:%M:%S"),
-        "record": {
-            **{k: record[k] for k in ("seq_id", "station_id", "station_role", "window_idx", "start",
-                                      "true_label", "raw_signal", "attack_type", "gaussian", "run",
-                                      "segment", "trace")},
-            "station_label": core.HOST_LABEL.get(record["station_id"], record["station_id"]),
-            **result,
-            "is_correct": record["true_label"] == result["pred_label"],
-        },
-        "stats": session_snapshot(),
-        "control": control_state(),
-    }
-
-
-async def broadcast(payload: dict):
-    dead = set()
-    for ws in clients:
-        try:
-            await ws.send_json(payload)
-        except Exception:
-            dead.add(ws)
-    clients.difference_update(dead)
-
-
-async def advance(idx: Optional[int] = None):
-    global last_step
-    async with step_lock:
-        if idx is None:
-            idx = data_mgr.next_index()
-        payload = await asyncio.to_thread(build_step, idx)
-        last_step = payload
-    await broadcast(payload)
-    return payload
-
-
-def evaluate_full_split():
-    """Account every window of the active stream from the offline evaluation (verified identical live)."""
-    global session
-    session = new_session()
-    data_mgr.position = -1
-    for _ in range(len(data_mgr.filtered_indices)):
-        r = data_mgr.records[data_mgr.next_index()]
-        account(r, r)
-        session["verified"] += 1
-    stream.update(idx=None, state=None)
+def get_session(cid: Optional[str]) -> Session:
+    cid = (cid or "")[:64] or uuid.uuid4().hex
+    s = sessions.get(cid)
+    if s is None:
+        if len(sessions) >= MAX_CLIENTS:   # drop the longest-idle disconnected session
+            idle = [x for x in sessions.values() if x.ws is None]
+            if idle:
+                sessions.pop(min(idle, key=lambda x: x.touched).cid, None)
+        s = sessions[cid] = Session(cid)
+    s.touched = time.time()
+    return s
 
 
 @app.get("/")
@@ -217,81 +257,88 @@ async def get_sequences():
     return JSONResponse(data_mgr.summary_list())
 
 
+@app.get("/healthz")
+async def healthz():
+    return {"status": "ok", "sessions": len(sessions), "connected": sum(s.ws is not None for s in sessions.values())}
+
+
 @app.post("/api/control")
 async def post_control(cmd: ControlCommand):
-    global session
+    s = get_session(cmd.client)
     action = cmd.action.lower()
 
     if action == "play":
-        control["is_running"] = True
+        s.is_running = True
     elif action == "pause":
-        control["is_running"] = False
+        s.is_running = False
     elif action == "step":
-        control["is_running"] = False
-        await advance()
+        s.is_running = False
+        await s.advance()
     elif action == "speed":
         try:
-            control["speed"] = min(SPEEDS, key=lambda s: abs(s - float(cmd.value)))
+            s.speed = min(SPEEDS, key=lambda v: abs(v - float(cmd.value)))
         except (TypeError, ValueError):
             pass
     elif action == "filter":
-        data_mgr.apply_filter(cmd.value or "ALL")
-        await advance()
+        async with s.lock:
+            s.set_filter(cmd.value or "ALL")
+        await s.advance()
     elif action == "jump":
         idx = data_mgr.index_of(cmd.value or "")
         if idx is not None:
-            control["is_running"] = False
-            await advance(idx)
+            s.is_running = False
+            if idx in s.indices:
+                s.position = s.indices.index(idx)
+            await s.advance(idx)
     elif action == "reset":
-        async with step_lock:
-            session = new_session()
-            data_mgr.position = -1
-            stream.update(idx=None, state=None)
-        await advance()
+        async with s.lock:
+            s.counters = new_counters()
+            s.position = -1
+            s.stream.update(idx=None, state=None)
+        await s.advance()
     elif action == "evaluate_all":
-        control["is_running"] = False
-        async with step_lock:
-            await asyncio.to_thread(evaluate_full_split)
-        await broadcast({"type": "evaluated", "stats": session_snapshot(), "control": control_state()})
+        s.is_running = False
+        async with s.lock:
+            await asyncio.to_thread(s.evaluate_all)
+        await s.send({"type": "evaluated", "stats": s.snapshot(), "control": s.control_state()})
         return JSONResponse({"status": "ok"})
     else:
         return JSONResponse({"status": "unknown_action"}, status_code=400)
 
-    await broadcast({"type": "control", "control": control_state()})
-    return JSONResponse({"status": "ok", "control": control_state()})
-
-
-async def ticker():
-    while True:
-        try:
-            if control["is_running"] and clients:
-                await advance()
-        except Exception as e:
-            print(f"[Ticker] {e!r}")
-        await asyncio.sleep(BASE_INTERVAL_S / control["speed"])
-
-
-@app.on_event("startup")
-async def on_startup():
-    asyncio.create_task(ticker())
+    await s.send({"type": "control", "control": s.control_state()})
+    return JSONResponse({"status": "ok", "control": s.control_state()})
 
 
 @app.websocket("/ws/telemetry")
 async def telemetry(ws: WebSocket):
     await ws.accept()
-    clients.add(ws)
+    s = get_session(ws.query_params.get("cid"))
+    if s.ws is not None:          # same tab reconnecting: replace the old socket
+        try:
+            await s.ws.close()
+        except Exception:
+            pass
+    s.ws = ws
+    if s.task is None or s.task.done():
+        s.task = asyncio.create_task(s.ticker())
     try:
-        await ws.send_json({"type": "control", "control": control_state()})
-        if last_step is None:
-            await advance()
+        await ws.send_json({"type": "control", "control": s.control_state()})
+        if s.last_step is None:
+            if not s.is_running:
+                await s.advance()
         else:
-            await ws.send_json({**last_step, "stats": session_snapshot(), "control": control_state()})
+            await ws.send_json({**s.last_step, "stats": s.snapshot(), "control": s.control_state()})
         while True:
             await ws.receive_text()  # keep-alive; controls go through /api/control
     except WebSocketDisconnect:
         pass
     finally:
-        clients.discard(ws)
+        if s.ws is ws:
+            s.ws = None
+            if s.task is not None:
+                s.task.cancel()
+                s.task = None
+        s.touched = time.time()
 
 
 if __name__ == "__main__":

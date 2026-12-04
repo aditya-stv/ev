@@ -16,6 +16,16 @@ const Z_BAR_MAX = 10;
 
 const $ = id => document.getElementById(id);
 
+// One playback session per browser tab (kept across reloads of the same tab).
+const CLIENT_ID = (() => {
+  let id = sessionStorage.getItem('amtead-client');
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`).replace(/[^a-zA-Z0-9-]/g, '');
+    sessionStorage.setItem('amtead-client', id);
+  }
+  return id;
+})();
+
 const ui = {
   config: null,
   control: { is_running: false, speed: 1, filter: 'ALL' },
@@ -193,7 +203,7 @@ function renderDistribution(session) {
 
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${proto}//${location.host}/ws/telemetry`);
+  const ws = new WebSocket(`${proto}//${location.host}/ws/telemetry?cid=${encodeURIComponent(CLIENT_ID)}`);
   ws.onopen = () => setLink(true);
   ws.onclose = () => { setLink(false); setTimeout(connect, 1500); };
   ws.onmessage = ev => {
@@ -212,7 +222,7 @@ async function send(action, value = '') {
     const res = await fetch('/api/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, value: String(value) }),
+      body: JSON.stringify({ action, value: String(value), client: CLIENT_ID }),
     });
     return await res.json();
   } catch (e) {
