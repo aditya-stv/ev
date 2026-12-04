@@ -4,8 +4,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-tex = open(os.path.join(ROOT, "paper", "main.tex"), encoding="utf-8").read()
-nums = open(os.path.join(ROOT, "paper", "tables", "numbers.tex"), encoding="utf-8").read()
+tex = open(os.path.join(ROOT, "latex", "main.tex"), encoding="utf-8").read()
+nums = open(os.path.join(ROOT, "latex", "tables", "numbers.tex"), encoding="utf-8").read()
 used = sorted(set(re.findall(r"\\res\{([^}]*)\}", tex)))
 have = set(re.findall(r"res@(.*?)\\endcsname", nums))
 missing = [k for k in used if k not in have]

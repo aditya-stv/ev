@@ -19,5 +19,10 @@
   "single_p99_ms": 15.12874807347535,
   "batched_ms_per_window": 0.12249580002389848
  },
- "onnx": "skipped: OnnxExporterError"
+ "onnx": {
+  "onnx": "exported",
+  "opset": 17,
+  "checker": "passed",
+  "runtime_check": "skipped (onnxruntime not installed)"
+ }
 }

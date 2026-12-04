@@ -9,6 +9,7 @@ matplotlib>=3.7         # 3.10.8
 pyod>=2.0               # 2.0.5  (ECOD baseline)
 xgboost>=2.0            # 3.2.0  (supervised upper bound)
 kagglehub>=0.2          # downloads the CICEV2023 Kaggle mirror
-# optional: onnx (ONNX export of the sequence model), pytest (tests)
+# optional: pytest (tests); onnx>=1.16,<1.18  # 1.17.0 (scripts/export_onnx.py). Newer onnx pulls
+#           numpy 2 and protobuf 7, which break torch 2.2.
 
 # The legacy v1 code in legacy/ additionally needs scikit-learn==1.7.2 to unpickle its scaler.

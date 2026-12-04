@@ -1,4 +1,4 @@
-"""Turn results/*.json into LaTeX tables (paper/tables/*.tex) and a Markdown summary (results/SUMMARY.md).
+"""Turn results/*.json into LaTeX tables (latex/tables/*.tex) and a Markdown summary (results/SUMMARY.md).
 
 Every number in the paper comes from here; nothing is typed by hand.
 """
@@ -14,7 +14,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 RES = os.path.join(ROOT, "results")
-TAB = os.path.join(ROOT, "paper", "tables")
+TAB = os.path.join(ROOT, "latex", "tables")
 os.makedirs(TAB, exist_ok=True)
 
 PROTO_ORDER = ["blocked_all", "loato", "gaussian_holdout", "loho", "chrono_all"]

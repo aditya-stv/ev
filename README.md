@@ -4,14 +4,14 @@ This repository holds a leakage-free benchmark of label-free and semi-supervised
 hardware-performance-counter (HPC) traces of CICEV2023, a calibrated reference detector
 (AMTEAD-v2), and a request-level replay of the real authentication logs for mitigation.
 
-The paper is in `paper/main.tex` (compiled: `paper/main.pdf`). The audit that motivated the rework
-is `AUDIT.md`.
+The paper is `latex/main.tex`, the original AMTEAD paper revised in place with the corrected method
+and results (build it with the commands below). The audit that motivated the revision is `AUDIT.md`.
 
 > **About the v1 numbers.** The first version reported 93.94 % accuracy. That figure came from one of
 > 32 scenario folders, from random splits of windows that overlap by up to 80 %, and from scores
 > min–max normalised over the test batch. With those fixed, the v1 model reaches an AUROC of 0.83 at
-> 19.8 % FPR over all scenarios. The v1 code, models and paper are kept unchanged in `legacy/` so
-> they can be reproduced.
+> 19.8 % FPR over all scenarios. The v1 code and models are kept unchanged in `legacy/`, and the
+> v1 text of the paper is at git tag `v0-as-audited`, so they can be reproduced.
 
 ## Results
 
@@ -71,9 +71,9 @@ Bold marks the best label-free AUROC among these rows. Table II of the paper has
 | `scripts/` | Benchmark, ablations, sequential and mitigation study, tables, figures, training |
 | `models_v2/` | Released AMTEAD-v2 detector (`config.json`, LOF reference set, SeqAE weights) |
 | `results/` | Benchmark JSON, ablations, `sequential.json`, `SUMMARY.md` (per-window scores are git-ignored) |
-| `paper/` | New paper source, generated tables (`tables/`, including `numbers.tex`) and figures |
+| `latex/` | Paper source (revised in place), generated tables (`tables/`, including `numbers.tex`) and figures |
 | `tests/` | Leakage, split, scoring and inference tests |
-| `legacy/` | v1 code, models (`models_best/`), paper (`latex/`) and figures, unchanged |
+| `legacy/` | v1 code, models (`models_best/`) and figures, unchanged |
 | `simulator/` | Web console for the **v1** model (legacy; see below) |
 
 `PROJECT_OVERVIEW.md`, `PROJECT_SUMMARY.md` and `VISUAL_GUIDE.md` describe the v1 system.
@@ -90,17 +90,17 @@ python scripts/run_sequential.py            # CUSUM / k-of-n and the log replay
 for e in context groups contamination onboarding timediff hutchinson; do
   python scripts/run_ablation.py $e
 done
-python scripts/make_tables.py               # paper/tables/*.tex, numbers.tex, results/SUMMARY.md
+python scripts/make_tables.py               # latex/tables/*.tex, numbers.tex, results/SUMMARY.md
 python scripts/make_figures.py
 python scripts/check_paper_numbers.py       # every \res{} number in the paper exists
-cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+cd latex && pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
 The dataset is downloaded on first use through `kagglehub` (Kaggle mirror
 `agungpambudi/secure-intrusion-detection-ddos-attacks-profiling`). The full benchmark takes a
 few hours on a laptop CPU.
 
-Paper numbers are never typed by hand. `make_tables.py` writes them to `paper/tables/numbers.tex`
+Paper numbers are never typed by hand. `make_tables.py` writes them to `latex/tables/numbers.tex`
 as `\res{key}` macros, and `check_paper_numbers.py` fails if the paper uses a key that does not
 exist.
 
