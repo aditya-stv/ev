@@ -1,9 +1,10 @@
 """
-AMTEAD EVCI Security Simulator - Server
-=======================================
-FastAPI + WebSocket server. Every streamed step runs the trained AMTEAD
-pipeline live on an authentic CICEV2023 test window, enforces the paper's
-5-tier mitigation, and broadcasts telemetry to all connected consoles.
+AMTEAD-v2 EVCI Security Console - Server
+========================================
+FastAPI + WebSocket server. Every streamed step runs the released AMTEAD-v2 detector live on an
+authentic CICEV2023 test window (rotated-blocked protocol, sample-disjoint from training), updates the
+host's CUSUM and admission tier, checks the live decision against the offline evaluation, and
+broadcasts telemetry to all connected consoles.
 """
 
 import sys
@@ -23,33 +24,35 @@ SIM_DIR = Path(__file__).resolve().parent
 if str(SIM_DIR) not in sys.path:
     sys.path.insert(0, str(SIM_DIR))
 
-import amtead_core as core
-from data_manager import CICEVDataManager
-from engine import AMTEADEngine
+import core_v2 as core  # noqa: E402
+from data_manager import CICEVDataManager  # noqa: E402
+from engine import AMTEADv2Engine  # noqa: E402
 
 STATIC_DIR = SIM_DIR / "static"
 SPEEDS = (0.5, 1.0, 2.0, 5.0, 10.0)
 BASE_INTERVAL_S = 1.0
 
-app = FastAPI(title="AMTEAD EVCI Security Simulator")
+app = FastAPI(title="AMTEAD-v2 EVCI Security Console")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 data_mgr = CICEVDataManager()
-engine = AMTEADEngine(data_mgr.bounds)
+engine = AMTEADv2Engine()
 
 control = {"is_running": True, "speed": 1.0}
 clients: set[WebSocket] = set()
 step_lock = asyncio.Lock()
 last_step: Optional[dict] = None
+stream = {"idx": None, "state": None}   # streaming state after the last live window
 
 
 def new_session():
     return {
         "tn": 0, "fp": 0, "fn": 0, "tp": 0,
+        "alarms": {"normal": 0, "attack": 0},
         "tiers": {cls: {t: 0 for t in core.TIERS} for cls in ("normal", "attack")},
         "latency": deque(maxlen=500),
-        "stations": {s: {"evaluated": 0, "alarms": 0, "last_tier": None, "last_score": None,
-                         "last_label": None, "last_seq": None} for s in data_mgr.stations},
+        "stations": {s: {"evaluated": 0, "exceed": 0, "alarms": 0, "last_tier": None, "last_score": None,
+                         "last_cusum": None, "last_label": None, "last_seq": None} for s in data_mgr.stations},
         "verified": 0, "mismatch": 0,
         "started": time.time(),
     }
@@ -65,14 +68,17 @@ class ControlCommand(BaseModel):
 
 def account(record: dict, result: dict):
     y, p = record["true_label"], result["pred_label"]
-    key = {(0, 0): "tn", (0, 1): "fp", (1, 0): "fn", (1, 1): "tp"}[(y, p)]
-    session[key] += 1
-    session["tiers"]["attack" if y else "normal"][result["mitigation_action"]] += 1
+    session[{(0, 0): "tn", (0, 1): "fp", (1, 0): "fn", (1, 1): "tp"}[(y, p)]] += 1
+    cls = "attack" if y else "normal"
+    session["tiers"][cls][result["mitigation_action"]] += 1
+    session["alarms"][cls] += int(result["alarm"])
     st = session["stations"][record["station_id"]]
     st["evaluated"] += 1
-    st["alarms"] += p
+    st["exceed"] += p
+    st["alarms"] += int(result["alarm"])
     st["last_tier"] = result["mitigation_action"]
-    st["last_score"] = result["ensemble_score"]
+    st["last_score"] = result["score"]
+    st["last_cusum"] = result["cusum"]
     st["last_label"] = y
     st["last_seq"] = record["seq_id"]
 
@@ -93,6 +99,8 @@ def session_snapshot() -> dict:
         "precision": pct(tp, tp + fp),
         "f1": pct(2 * tp, 2 * tp + fp + fn),
         "false_positive_rate": pct(fp, tn + fp),
+        "alarm_rate_normal": pct(session["alarms"]["normal"], tn + fp),
+        "alarm_rate_attack": pct(session["alarms"]["attack"], tp + fn),
         "tiers": session["tiers"],
         "stations": session["stations"],
         "latency_mean": round(float(np.mean(lat)), 2) if lat else None,
@@ -106,17 +114,29 @@ def control_state() -> dict:
     return {**control, "filter": data_mgr.active_filter, "progress": data_mgr.progress()}
 
 
+def prev_state(idx: int) -> dict:
+    """Continue the live CUSUM within a segment; otherwise resume from the stored offline state."""
+    recs = data_mgr.records
+    if (stream["idx"] is not None and stream["idx"] == idx - 1
+            and recs[idx - 1]["segment"] == recs[idx]["segment"]):
+        return stream["state"]
+    return recs[idx]["state_prev"]
+
+
+def matches(r: dict, live: dict) -> bool:
+    return (live["pred_label"] == r["pred_label"] and live["tier_idx"] == r["tier_idx"]
+            and live["alarm"] == r["alarm"]
+            and abs(live["score"] - r["score"]) <= 1e-5 * abs(r["score"]) + 1e-6
+            and abs(live["cusum"] - r["cusum"]) <= 1e-4)
+
+
 def build_step(idx: int) -> dict:
     record = data_mgr.records[idx]
-    window = np.column_stack([record["raw_signal"][k] for k in core.METRICS])
-    result = engine.infer(window)
+    window = np.column_stack([record["raw_signal"][k] for k in core.METRICS]).astype(float)
+    result, state = engine.infer(window, record["station_id"], prev_state(idx))
+    stream.update(idx=idx, state=state)
 
-    # Live decision must equal the offline (batch) evaluation of the same window;
-    # scores may differ only by float32 batch-vs-single-row rounding (~1e-6 rel).
-    ok = (result["pred_label"] == record["pred_label"]
-          and result["mitigation_action"] == record["mitigation_action"]
-          and abs(result["ensemble_score"] - record["ensemble_score"]) <= 1e-4 * abs(record["ensemble_score"]) + 1e-12)
-    session["verified" if ok else "mismatch"] += 1
+    session["verified" if matches(record, result) else "mismatch"] += 1
     session["latency"].append(result["latency_ms"])
     account(record, result)
 
@@ -124,12 +144,10 @@ def build_step(idx: int) -> dict:
         "type": "step",
         "timestamp": time.strftime("%H:%M:%S"),
         "record": {
-            "seq_id": record["seq_id"],
-            "station_id": record["station_id"],
-            "station_role": record["station_role"],
-            "window_idx": record["window_idx"],
-            "true_label": record["true_label"],
-            "raw_signal": record["raw_signal"],
+            **{k: record[k] for k in ("seq_id", "station_id", "station_role", "window_idx", "start",
+                                      "true_label", "raw_signal", "attack_type", "gaussian", "run",
+                                      "segment", "trace")},
+            "station_label": core.HOST_LABEL.get(record["station_id"], record["station_id"]),
             **result,
             "is_correct": record["true_label"] == result["pred_label"],
         },
@@ -160,19 +178,15 @@ async def advance(idx: Optional[int] = None):
 
 
 def evaluate_full_split():
-    """Evaluate every window of the active filter in order (offline scores are verified identical)."""
+    """Account every window of the active stream from the offline evaluation (verified identical live)."""
     global session
     session = new_session()
     data_mgr.position = -1
-    last = None
     for _ in range(len(data_mgr.filtered_indices)):
-        idx = data_mgr.next_index()
-        r = data_mgr.records[idx]
+        r = data_mgr.records[data_mgr.next_index()]
         account(r, r)
         session["verified"] += 1
-        session["latency"].append(r["latency_ms"])
-        last = idx
-    return last
+    stream.update(idx=None, state=None)
 
 
 @app.get("/")
@@ -182,18 +196,19 @@ async def index():
 
 @app.get("/api/config")
 async def get_config():
+    groups = data_mgr.feature_groups
     return {
-        "bounds": data_mgr.bounds,
         "benchmark": data_mgr.overall_stats,
-        "feature_names": data_mgr.feature_names,
-        "feature_categories": data_mgr.feature_categories,
-        "stations": [{"id": s, "role": core.station_role(s)} for s in data_mgr.stations],
-        "tiers": [{"id": t, "capacity": core.TIER_CAPACITY[t], "description": core.TIER_DESCRIPTION[t]} for t in core.TIERS],
-        "tier_edges": core.TIER_EDGES,
-        "tier_score_multiples": [core.tier_score_multiple(e) for e in core.TIER_EDGES],
-        "confidence_formula": core.CONFIDENCE_FORMULA,
-        "speeds": SPEEDS,
         "model_config": data_mgr.model_config,
+        "feature_names": data_mgr.feature_names,
+        "feature_groups": groups,
+        "group_labels": core.GROUP_LABEL,
+        "components": list(engine.names),
+        "stations": [{"id": s, "label": core.HOST_LABEL.get(s, s), "role": core.station_role(s),
+                      "threshold": data_mgr.model_config["thresholds"].get(s)} for s in data_mgr.stations],
+        "tiers": [{"id": t, "capacity": core.TIER_CAPACITY[t], "description": core.TIER_DESCRIPTION[t],
+                   "exceed": core.TIER_EXCEED[t]} for t in core.TIERS],
+        "speeds": SPEEDS,
     }
 
 
@@ -231,13 +246,14 @@ async def post_control(cmd: ControlCommand):
         async with step_lock:
             session = new_session()
             data_mgr.position = -1
+            stream.update(idx=None, state=None)
         await advance()
     elif action == "evaluate_all":
         control["is_running"] = False
         async with step_lock:
-            last = await asyncio.to_thread(evaluate_full_split)
+            await asyncio.to_thread(evaluate_full_split)
         await broadcast({"type": "evaluated", "stats": session_snapshot(), "control": control_state()})
-        return JSONResponse({"status": "ok", "last": last})
+        return JSONResponse({"status": "ok"})
     else:
         return JSONResponse({"status": "unknown_action"}, status_code=400)
 

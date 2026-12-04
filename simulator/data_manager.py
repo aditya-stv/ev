@@ -1,43 +1,45 @@
 """
-CICEV2023 Test-Split Data Manager
-=================================
-Playback and lookup over the 1,188 authentic test windows of the paper's
-evaluation split (built by build_real_dataset.py).
+CICEV2023 v2 playback data
+==========================
+The 5,823 test windows of the rotated-blocked protocol (built by build_v2_package.py), ordered by
+trace and time. Windows of one contiguous test block form a segment; the console streams segments in
+order so the CUSUM and the admission tier evolve as they would on a live host.
 """
 
 import pickle
 from pathlib import Path
 
-DATA_PACKAGE_PATH = Path(__file__).resolve().parent / "data" / "cicev_test_package.pkl"
-
-FILTERS = ("ALL", "ATTACK_ONLY", "NORMAL_ONLY")
+DATA_PACKAGE_PATH = Path(__file__).resolve().parent / "data" / "cicev_v2_package.pkl"
 
 
 class CICEVDataManager:
     def __init__(self):
         if not DATA_PACKAGE_PATH.exists():
-            raise FileNotFoundError(f"Data package not found at {DATA_PACKAGE_PATH}. Run build_real_dataset.py first.")
+            raise FileNotFoundError(f"Data package not found at {DATA_PACKAGE_PATH}. Run build_v2_package.py first.")
         with open(DATA_PACKAGE_PATH, "rb") as f:
             pkg = pickle.load(f)
         self.records = pkg["records"]
-        self.bounds = pkg["bounds"]
-        self.feature_names = pkg["feature_names"]
-        self.feature_categories = pkg["feature_categories"]
         self.overall_stats = pkg["overall_stats"]
-        self.model_config = pkg.get("model_config", {})
+        self.model_config = pkg["model_config"]
+        self.feature_names = pkg["feature_names"]
+        self.feature_groups = pkg["feature_groups"]
         self.stations = sorted({r["station_id"] for r in self.records}, key=lambda s: (s.startswith("GS"), s))
         self._by_id = {r["seq_id"]: i for i, r in enumerate(self.records)}
         self.active_filter = "ALL"
         self.filtered_indices = []
         self.position = -1
         self.apply_filter("ALL")
-        print(f"[DataManager] Loaded {len(self.records)} CICEV2023 test windows from {len(self.stations)} nodes.")
+        print(f"[DataManager] Loaded {len(self.records)} test windows in "
+              f"{self.overall_stats['segments']} segments from {len(self.stations)} hosts.")
 
     def apply_filter(self, name: str):
+        """Filters keep whole segments (every window of a segment has the same label and host)."""
         if name == "ATTACK_ONLY":
             keep = lambda r: r["true_label"] == 1
         elif name == "NORMAL_ONLY":
             keep = lambda r: r["true_label"] == 0
+        elif name == "GAUSSIAN_ON":
+            keep = lambda r: r["gaussian"] == "Gaussian_On"
         elif name in self.stations:
             keep = lambda r: r["station_id"] == name
         else:
@@ -49,9 +51,6 @@ class CICEVDataManager:
     def next_index(self) -> int:
         self.position = (self.position + 1) % len(self.filtered_indices)
         return self.filtered_indices[self.position]
-
-    def current_index(self) -> int:
-        return self.filtered_indices[max(self.position, 0)]
 
     def index_of(self, seq_id: str):
         idx = self._by_id.get(seq_id)

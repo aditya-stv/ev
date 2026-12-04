@@ -74,7 +74,7 @@ Bold marks the best label-free AUROC among these rows. Table II of the paper has
 | `latex/` | Paper source (revised in place), generated tables (`tables/`, including `numbers.tex`) and figures |
 | `tests/` | Leakage, split, scoring and inference tests |
 | `legacy/` | v1 code, models (`models_best/`) and figures, unchanged |
-| `simulator/` | Web console for the **v1** model (legacy; see below) |
+| `simulator/` | Live web console running the v2 detector on held-out windows (see below) |
 
 `PROJECT_OVERVIEW.md`, `PROJECT_SUMMARY.md` and `VISUAL_GUIDE.md` describe the v1 system.
 
@@ -122,19 +122,35 @@ d = det.step(W[0], "GS_1")         # streaming: score, threshold, CUSUM, tier, a
 Scoring one window takes about 5 ms (p99 15 ms) on a laptop CPU, and 0.12 ms per window in batches.
 Reloading reproduces the benchmark scores exactly.
 
-## Legacy simulator (v1)
+## Live console
 
-`simulator/` runs the **v1** model from `legacy/models_best/` with a banner that marks it as legacy.
-`simulator/build_real_dataset.py` now fixes the score bounds on the validation split. With those
-bounds the v1 model reaches 88.38 % accuracy, 78.62 % TPR and 1.85 % FPR on its original
-single-folder split.
+`simulator/` is a web console that runs the released AMTEAD-v2 detector live, window by window, on
+the 5,823 held-out test windows of the blocked protocol. These windows share no samples with
+training or calibration. For each window the console shows:
+
+- the 46 features and their per-host scaled values;
+- the LOF and two-sided SeqAE scores;
+- the fused score against the host's conformal threshold;
+- the CUSUM statistic and alarm;
+- the admission tier, set by the share of the last 10 windows over the threshold (100/75/50/25/10 %
+  of requests admitted).
+
+Every live decision (score, tier, CUSUM) is checked against the offline evaluation. On these windows
+the detector reaches AUROC 0.910, 0.63 % FPR and 38 false alarms per hour per host.
+
+Hosted at https://adityastviitm-amtead.hf.space.
 
 ```bash
 pip install -r requirements.txt -r simulator/requirements.txt
-cd simulator && python server.py            # http://localhost:8000
+python simulator/build_v2_package.py        # once: writes simulator/data/cicev_v2_package.pkl
+python simulator/server.py                  # http://localhost:8000
+python simulator/make_deploy_bundle.py      # self-contained folder for Hugging Face Spaces / Docker
 ```
 
-The hosted console at https://adityastviitm-amtead.hf.space still serves the v1 bundle.
+The v1 scripts are kept so the v1 numbers can be reproduced: `build_real_dataset.py`,
+`amtead_core.py` and `make_paper_figures.py`, with the v1 package `data/cicev_test_package.pkl`.
+With score bounds fixed on its validation split, the v1 model reaches 88.38 % accuracy, 78.62 % TPR
+and 1.85 % FPR on its original single-folder split.
 
 ## Dataset
 

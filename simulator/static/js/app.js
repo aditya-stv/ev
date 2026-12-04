@@ -1,19 +1,17 @@
 /**
- * AMTEAD EVCI Security Console - client controller.
+ * AMTEAD-v2 EVCI Security Console - client controller.
  * Receives live inference telemetry over WebSocket; all controls go through POST /api/control.
  */
 
-const CATEGORY_ORDER = [
-  'Basic Statistics', 'Distribution Shape', 'Information Theory', 'Robust Statistics',
-  'Frequency Domain', 'Time Series', 'Rate of Change',
-];
+const GROUP_ORDER = ['level', 'spread', 'shape', 'dynamics', 'spectral', 'ratio'];
 const TIER_LABEL = {
-  ALLOW: 'ALLOW', MONITOR: 'MONITOR', THROTTLE_25: 'THROTTLE 25%', THROTTLE_75: 'THROTTLE 75%', BLOCK: 'BLOCK',
+  ALLOW: 'ALLOW', THROTTLE_75: 'ADMIT 75%', THROTTLE_50: 'ADMIT 50%', THROTTLE_25: 'ADMIT 25%', RESTRICT_10: 'ADMIT 10%',
 };
 const TIER_COLOR_VAR = {
-  ALLOW: '--allow', MONITOR: '--monitor', THROTTLE_25: '--throttle25', THROTTLE_75: '--throttle75', BLOCK: '--block',
+  ALLOW: '--allow', THROTTLE_75: '--monitor', THROTTLE_50: '--throttle25', THROTTLE_25: '--throttle75', RESTRICT_10: '--block',
 };
 const MAX_LOG_ROWS = 300;
+const Z_BAR_MAX = 10;
 
 const $ = id => document.getElementById(id);
 
@@ -23,6 +21,7 @@ const ui = {
   sparks: {},
   trend: null,
   stats: null,
+  hostLabel: {},
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -45,14 +44,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 async function loadConfig() {
   const cfg = await (await fetch('/api/config')).json();
   ui.config = cfg;
-  const b = cfg.bounds;
+  const mc = cfg.model_config;
+  cfg.stations.forEach(s => { ui.hostLabel[s.id] = s.label; });
 
-  $('sysFusion').textContent = `${b.w_svdd.toFixed(1)}·SVDD + ${b.w_cae.toFixed(1)}·CAE`;
-  $('sysTau').textContent = b.threshold.toFixed(6);
-  $('fusionEq').textContent = `${b.w_svdd.toFixed(1)}·s̃SVDD + ${b.w_cae.toFixed(1)}·s̃CAE`;
-  $('confFormula').textContent =
-    `${cfg.confidence_formula}  ·  τ = ${b.threshold.toFixed(6)}  ·  conf(τ) = 0.20 ⇒ ALLOW ⇔ s_ens ≤ τ`;
-  ui.trend.configure(b.threshold, cfg.tier_score_multiples);
+  $('sysAlpha').textContent = `conformal, α = ${(mc.alpha * 100).toFixed(0)}% per host`;
+  $('sysH').textContent = mc.cusum_h.toFixed(2);
+  $('cusumHTick').textContent = `h = ${mc.cusum_h.toFixed(1)}`;
+  $('cusumMaxTick').textContent = (2 * mc.cusum_h).toFixed(1);
+  $('cusumFormula').textContent =
+    `S_t = max(0, S_{t−1} + clip(z_t − τ_host, −5, 5) − ${mc.cusum_k}) · alarm when S_t > h = ${mc.cusum_h.toFixed(2)} (≤ 1 false alarm per hour on calibration data)`;
 
   // Speed segmented control
   $('speedGroup').innerHTML = cfg.speeds
@@ -60,12 +60,12 @@ async function loadConfig() {
   $('speedGroup').querySelectorAll('.seg').forEach(btn =>
     btn.addEventListener('click', () => send('speed', btn.dataset.speed)));
 
-  // Station filters
+  // Host filters
   const sel = $('filterSelect');
   cfg.stations.forEach(s => {
     const o = document.createElement('option');
     o.value = s.id;
-    o.textContent = `Node ${s.id} (${s.role})`;
+    o.textContent = `Host ${s.label} (${s.role})`;
     sel.appendChild(o);
   });
 
@@ -77,16 +77,18 @@ async function loadConfig() {
   renderDistribution(null);
 
   const bm = cfg.benchmark;
-  $('sbModel').textContent = `models_best/amtead_ensemble.pkl · Deep SVDD 48→64→32→16 · CAE 48→128→64→16`;
-  $('sbSplit').textContent = `Split ${bm.split.total} = train ${bm.split.train} (${bm.split.train_normal} normal used) / val ${bm.split.val} / test ${bm.split.test}`;
-  $('sbNorm').textContent = `Score normalisation: ${b.normalisation}`;
+  const lat = mc.latency || {};
+  $('sbModel').textContent = `models_v2 · ${mc.components.join(' + ')} · per-host scaling · no pickled code`;
+  $('sbSplit').textContent = `${bm.n} held-out windows (${bm.normal_samples} normal / ${bm.attack_samples} attack) in ${bm.segments} segments`;
+  $('sbNorm').textContent = lat.single_p50_ms ? `Offline latency p50 ${lat.single_p50_ms.toFixed(1)} ms · p99 ${lat.single_p99_ms.toFixed(1)} ms` : '';
 }
 
 async function loadSequenceList() {
   try {
     const list = await (await fetch('/api/sequences')).json();
     $('seqList').innerHTML = list
-      .map(r => `<option value="${r.seq_id}">${r.true_label ? 'attack' : 'normal'} · ${r.mitigation}</option>`).join('');
+      .filter((_, i) => i % 5 === 0)
+      .map(r => `<option value="${r.seq_id}">${r.true_label ? 'attack run' : 'normal run'} · ${TIER_LABEL[r.mitigation]}</option>`).join('');
   } catch (e) { console.error(e); }
 }
 
@@ -95,9 +97,9 @@ function renderNodes(stations) {
     <div class="node" id="node-${cssId(s.id)}">
       <div class="node-bar"></div>
       <div>
-        <div class="node-name">${s.id}</div>
-        <div class="node-role">${s.role}</div>
-        <div class="node-stats" data-k="stats">0 windows · 0 alarms</div>
+        <div class="node-name">${s.label} <span class="mono" style="color:var(--dim);font-size:11px">${s.id}</span></div>
+        <div class="node-role">${s.role} · τ = ${s.threshold == null ? '--' : s.threshold.toFixed(2)}</div>
+        <div class="node-stats" data-k="stats">0 windows · 0 over τ · 0 alarms</div>
       </div>
       <div class="node-right">
         <div class="node-tier" data-k="tier">STANDBY</div>
@@ -107,23 +109,20 @@ function renderNodes(stations) {
 }
 
 function renderTierLadder(cfg) {
-  const edges = [0, ...cfg.tier_edges, 1];
-  $('tierLadder').innerHTML = cfg.tiers.map((t, i) => {
-    const rng = i === 0 ? `< ${edges[1].toFixed(2)}` : i === cfg.tiers.length - 1 ? `> ${edges[i].toFixed(2)}` : `${edges[i].toFixed(2)}–${edges[i + 1].toFixed(2)}`;
-    return `<li data-tier="${t.id}"><i style="background:var(${TIER_COLOR_VAR[t.id]})"></i><b>${TIER_LABEL[t.id]}</b><span class="rng">${rng}</span><span>${t.description}</span></li>`;
-  }).join('');
+  $('tierLadder').innerHTML = cfg.tiers.map(t =>
+    `<li data-tier="${t.id}"><i style="background:var(${TIER_COLOR_VAR[t.id]})"></i><b>${TIER_LABEL[t.id]}</b><span class="rng">${t.exceed}</span><span>${t.description}</span></li>`).join('');
 }
 
 function renderFeatureGrid(cfg) {
   const groups = {};
   cfg.feature_names.forEach((name, i) => {
-    const cat = cfg.feature_categories[i];
-    (groups[cat] = groups[cat] || []).push({ name, i });
+    const g = cfg.feature_groups[i];
+    (groups[g] = groups[g] || []).push({ name, i });
   });
-  $('featureGrid').innerHTML = CATEGORY_ORDER.filter(c => groups[c]).map(cat => `
+  $('featureGrid').innerHTML = GROUP_ORDER.filter(g => groups[g]).map(g => `
     <div class="fcat">
-      <h3>${cat}<span>${groups[cat].length}</span></h3>
-      ${groups[cat].map(f => `
+      <h3>${cfg.group_labels[g] || g}<span>${groups[g].length}</span></h3>
+      ${groups[g].map(f => `
         <div class="frow">
           <span class="fi">${String(f.i + 1).padStart(2, '0')}</span>
           <span class="fn" title="${f.name}">${f.name}</span>
@@ -135,19 +134,22 @@ function renderFeatureGrid(cfg) {
 }
 
 const METRIC_ROWS = [
-  ['Accuracy', 'accuracy', 'accuracy'],
-  ['Attack detection (TPR)', 'attack_recall', 'attack_recall'],
-  ['Normal preserved (TNR)', 'normal_recall', 'normal_recall'],
-  ['Precision', 'precision', 'precision'],
-  ['F1-score', 'f1', 'f1'],
-  ['False positive rate', 'false_positive_rate', 'false_positive_rate'],
+  ['False positive rate (target 1%)', 'false_positive_rate'],
+  ['Attack windows over τ (TPR)', 'attack_recall'],
+  ['Normal windows under τ (TNR)', 'normal_recall'],
+  ['Precision', 'precision'],
+  ['F1-score', 'f1'],
+  ['Accuracy', 'accuracy'],
+  ['CUSUM alarm share, normal', 'alarm_rate_normal'],
+  ['CUSUM alarm share, attack', 'alarm_rate_attack'],
 ];
 
 function renderMetricTable(bm) {
-  const rows = METRIC_ROWS.map(([label, sk, bk]) =>
-    `<tr><td>${label}</td><td id="ms-${sk}">--</td><td class="ref">${(bm[bk] * 100).toFixed(2)}%</td></tr>`);
-  rows.push(`<tr><td>ROC-AUC (ensemble)</td><td>--</td><td class="ref">${bm.roc_auc.toFixed(4)}</td></tr>`);
-  rows.push(`<tr><td>Test windows (normal / attack)</td><td id="ms-n">--</td><td class="ref">${bm.normal_samples} / ${bm.attack_samples}</td></tr>`);
+  const rows = METRIC_ROWS.map(([label, k]) =>
+    `<tr><td>${label}</td><td id="ms-${k}">--</td><td class="ref">${(bm[k] * 100).toFixed(2)}%</td></tr>`);
+  rows.push(`<tr><td>AUROC (fused score)</td><td>--</td><td class="ref">${bm.roc_auc.toFixed(3)}</td></tr>`);
+  rows.push(`<tr><td>False alarms per hour, per host</td><td>--</td><td class="ref">${bm.fa_per_hour.toFixed(0)}</td></tr>`);
+  rows.push(`<tr><td>Windows (normal / attack)</td><td id="ms-n">--</td><td class="ref">${bm.normal_samples} / ${bm.attack_samples}</td></tr>`);
   $('metricBody').innerHTML = rows.join('');
 }
 
@@ -173,17 +175,17 @@ function renderDistribution(session) {
     const bTot = tiers.reduce((a, t) => a + bm[cls][t], 0);
     return `
       <div class="dist-class">
-        <h3>${title}<span>session ${sTot} · full ${bTot}</span></h3>
+        <h3>${title}<span>session ${sTot} · all ${bTot}</span></h3>
         <div class="dist-row"><span>Session</span><div class="stack">${stack(s)}</div></div>
-        <div class="dist-row"><span>Full test set</span><div class="stack">${stack(bm[cls])}</div></div>
+        <div class="dist-row"><span>All held-out</span><div class="stack">${stack(bm[cls])}</div></div>
         <table class="dist-table">
-          <tr><th></th>${tiers.map(t => `<th>${TIER_LABEL[t].replace('THROTTLE ', 'THR ')}</th>`).join('')}</tr>
+          <tr><th></th>${tiers.map(t => `<th>${TIER_LABEL[t].replace('ADMIT ', '')}</th>`).join('')}</tr>
           <tr><td>Session</td>${tiers.map(t => `<td>${s[t] || 0}</td>`).join('')}</tr>
-          <tr><td>Full</td>${tiers.map(t => `<td>${bm[cls][t]}</td>`).join('')}</tr>
+          <tr><td>All</td>${tiers.map(t => `<td>${bm[cls][t]}</td>`).join('')}</tr>
         </table>
       </div>`;
   };
-  $('distBlock').innerHTML = block('normal', 'Normal traffic') + block('attack', 'Attack traffic');
+  $('distBlock').innerHTML = block('normal', 'Normal runs') + block('attack', 'Attack runs');
 }
 
 /* ---------------- Transport ---------------- */
@@ -199,7 +201,7 @@ function connect() {
     if (msg.type === 'step') renderStep(msg);
     if (msg.type === 'evaluated') {
       renderStats(msg.stats);
-      logSystem(`Full split evaluated: ${msg.stats.evaluated} windows · accuracy ${msg.stats.accuracy?.toFixed(2)}%`);
+      logSystem(`Stream evaluated: ${msg.stats.evaluated} windows · FPR ${msg.stats.false_positive_rate?.toFixed(2)}% · TPR ${msg.stats.attack_recall?.toFixed(2)}%`);
     }
   };
 }
@@ -236,7 +238,7 @@ function bindControls() {
     btn.textContent = 'Evaluating…';
     await send('evaluate_all');
     btn.disabled = false;
-    btn.textContent = 'Evaluate full split';
+    btn.textContent = 'Evaluate full stream';
   });
   $('alarmsOnly').addEventListener('change', applyLogFilter);
 
@@ -276,76 +278,81 @@ function setLink(up) {
 function renderStep(msg) {
   const r = msg.record;
   const tier = r.mitigation_action;
+  const mc = ui.config.model_config;
 
-  // Plant state chip
+  // Host tier chip
   const chip = $('plantState');
   chip.className = `state-chip ${tier}`;
   chip.textContent = TIER_LABEL[tier];
 
   // Active window
   $('winSeq').textContent = r.seq_id;
-  $('winNode').textContent = `${r.station_id}`;
-  $('winRange').textContent = `${r.window_idx - 25}–${r.window_idx - 1}`;
-  setKv('winTruth', r.true_label ? 'Attack (DDoS)' : 'Normal', r.true_label ? 'is-attack' : 'is-normal');
-  setKv('winPred', r.pred_label ? 'Attack (DDoS)' : 'Normal', r.pred_label ? 'is-attack' : 'is-normal');
+  $('winNode').textContent = `${r.station_label}`;
+  $('winScenario').textContent = `${r.attack_type.replace(/_/g, ' ')} · ${r.gaussian === 'Gaussian_On' ? 'busy' : 'quiet'}`;
+  $('winRange').textContent = `${r.start}–${r.window_idx - 1}`;
+  setKv('winTruth', r.true_label ? 'Attack run' : 'Normal run', r.true_label ? 'is-attack' : 'is-normal');
+  setKv('winPred', r.pred_label ? 'Over τ' : 'Under τ', r.pred_label ? 'is-attack' : 'is-normal');
   setKv('winOutcome', outcomeLabel(r), r.is_correct ? 'is-good' : 'is-bad');
 
   const sig = r.raw_signal;
   ui.sparks.cycles.setData(sig.cycles);
   ui.sparks.instructions.setData(sig.instructions);
   ui.sparks.branches.setData(sig.branches);
-  $('hpcCyc').textContent = `μ ${fmt(mean(sig.cycles.slice(-20)))}`;
-  $('hpcIns').textContent = `μ ${fmt(mean(sig.instructions.slice(-20)))}`;
-  $('hpcBr').textContent = `μ ${fmt(mean(sig.branches.slice(-20)))}`;
+  $('hpcCyc').textContent = `μ ${fmt(mean(sig.cycles))}`;
+  $('hpcIns').textContent = `μ ${fmt(mean(sig.instructions))}`;
+  $('hpcBr').textContent = `μ ${fmt(mean(sig.branches))}`;
 
-  // Mitigation
+  // Admission tier and CUSUM
   $('tierDisplay').dataset.tier = tier;
   $('tierName').textContent = TIER_LABEL[tier];
   $('tierDesc').textContent = r.mitigation_reason;
   $('capacityVal').textContent = `${r.capacity_pct}%`;
-  $('confVal').textContent = r.confidence.toFixed(4);
-  $('confMarker').style.left = `${Math.min(100, Math.max(0, r.confidence * 100))}%`;
-  const tierIdx = Object.keys(TIER_LABEL).indexOf(tier);
-  document.querySelectorAll('#confScale .conf-band').forEach((b, i) => b.classList.toggle('on', i === tierIdx));
+  $('cusumVal').textContent = r.cusum.toFixed(3);
+  const cf = $('cusumFill');
+  cf.style.width = `${Math.min(100, (100 * r.cusum) / (2 * mc.cusum_h))}%`;
+  cf.classList.toggle('alarm', r.alarm);
+  const ac = $('alarmChip');
+  ac.className = `alarm-chip ${r.alarm ? 'on' : ''}`;
+  ac.textContent = r.alarm ? 'ALARM' : 'NO ALARM';
   document.querySelectorAll('#tierLadder li').forEach(li => li.classList.toggle('on', li.dataset.tier === tier));
 
   // Pipeline
   const L = r.stage_latency_ms;
-  $('pvFeat').textContent = `${r.features_48.length} values`;
-  $('pvScale').textContent = `max |z| ${Math.max(...r.features_scaled.map(Math.abs)).toFixed(2)}`;
-  $('pvSvdd').textContent = r.svdd_raw.toExponential(3);
-  $('pvCae').textContent = r.cae_raw.toExponential(3);
-  $('pvFuse').textContent = `${r.ensemble_score.toFixed(6)} ${r.ensemble_score > r.threshold ? '>' : '≤'} τ`;
+  $('pvFeat').textContent = `${r.features.length} values`;
+  $('pvScale').textContent = `max |x| ${Math.max(...r.scaled.map(Math.abs)).toFixed(2)}`;
+  $('pvLof').textContent = `z = ${r.z.LOF.toFixed(3)}`;
+  $('pvSeq').textContent = `|z| = ${r.z.SeqAE.toFixed(3)}`;
+  $('pvFuse').textContent = `${r.score.toFixed(3)} ${r.score > r.threshold ? '>' : '≤'} τ ${r.threshold.toFixed(2)}`;
   $('plFeat').textContent = ms(L.features);
   $('plScale').textContent = ms(L.scaler);
-  $('plSvdd').textContent = ms(L.svdd);
-  $('plCae').textContent = ms(L.cae);
-  $('plFuse').textContent = ms(L.fusion);
-  setMeter('mSvdd', 'mSvddFill', r.svdd_norm);
-  setMeter('mCae', 'mCaeFill', r.cae_norm);
+  $('plLof').textContent = ms(L.LOF);
+  $('plSeq').textContent = ms(L.SeqAE);
+  $('plFuse').textContent = ms(L.fusion + (L.decision || 0));
+  setMeter('mLof', 'mLofFill', r.z.LOF);
+  setMeter('mSeq', 'mSeqFill', r.z.SeqAE);
   $('latVal').textContent = `${r.latency_ms.toFixed(1)} ms`;
   $('latFill').style.width = `${Math.min(100, r.latency_ms)}%`;
   $('latFill').classList.toggle('warn', r.latency_ms > 100);
 
   // Trend
-  ui.trend.push({ s: r.ensemble_score, y: r.true_label, p: r.pred_label });
+  ui.trend.push({ s: r.excess, y: r.true_label, p: r.pred_label });
 
   // Features
-  r.features_48.forEach((v, i) => {
-    const z = r.features_scaled[i];
-    const cls = Math.abs(z) >= 5 ? 'xhi' : Math.abs(z) >= 3 ? 'hi' : '';
+  r.features.forEach((v, i) => {
+    const z = r.scaled[i];
+    const cls = Math.abs(z) >= 3 ? 'xhi' : Math.abs(z) >= 1.5 ? 'hi' : '';
     $(`fv${i}`).textContent = fmt(v);
     const fz = $(`fz${i}`);
-    fz.textContent = (z >= 0 ? '+' : '') + (Math.abs(z) >= 100 ? z.toExponential(1) : z.toFixed(2));
+    fz.textContent = (z >= 0 ? '+' : '') + z.toFixed(2);
     fz.className = `fz ${cls}`;
     const bar = $(`zb${i}`);
-    const half = Math.min(Math.abs(z), 5) / 5 * 50;
+    const half = Math.min(Math.abs(z), 4) / 4 * 50;
     bar.style.left = z >= 0 ? '50%' : `${50 - half}%`;
     bar.style.width = `${half}%`;
     bar.className = cls;
   });
 
-  // Nodes: highlight active
+  // Hosts: highlight active
   document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
   const node = $(`node-${cssId(r.station_id)}`);
   if (node) node.classList.add('active');
@@ -361,14 +368,14 @@ function renderStats(s) {
   $('cmFN').textContent = s.fn;
   $('cmTP').textContent = s.tp;
   $('evalCount').textContent = `${s.evaluated} windows evaluated`;
-  METRIC_ROWS.forEach(([, sk]) => { $(`ms-${sk}`).textContent = s[sk] == null ? '--' : `${s[sk].toFixed(2)}%`; });
+  METRIC_ROWS.forEach(([, k]) => { $(`ms-${k}`).textContent = s[k] == null ? '--' : `${s[k].toFixed(2)}%`; });
   $('ms-n').textContent = `${s.tn + s.fp} / ${s.fn + s.tp}`;
 
   const v = $('verifyLine');
   v.className = `verify mono ${s.mismatch ? 'err' : 'ok'}`;
   v.innerHTML = s.mismatch
-    ? `<b>${s.mismatch} live decisions differ from offline evaluation</b>`
-    : `<b>✓</b> ${s.verified} live decisions identical to offline paper evaluation`;
+    ? `<b>${s.mismatch} live decisions differ from the offline evaluation</b>`
+    : `<b>✓</b> ${s.verified} live decisions (score, tier, CUSUM) identical to the offline evaluation`;
 
   if (s.latency_mean != null) $('latStats').textContent = `session mean ${s.latency_mean} ms · p99 ${s.latency_p99} ms`;
   $('sbUptime').textContent = `Session ${fmtDuration(s.uptime_s)}`;
@@ -380,8 +387,8 @@ function renderStats(s) {
     if (!n) return;
     n.dataset.tier = st.last_tier || '';
     n.querySelector('[data-k="tier"]').textContent = st.last_tier ? TIER_LABEL[st.last_tier] : 'STANDBY';
-    n.querySelector('[data-k="score"]').textContent = st.last_score == null ? '--' : `s = ${st.last_score.toFixed(5)}`;
-    n.querySelector('[data-k="stats"]').textContent = `${st.evaluated} windows · ${st.alarms} alarms`;
+    n.querySelector('[data-k="score"]').textContent = st.last_score == null ? '--' : `z = ${st.last_score.toFixed(2)} · S = ${st.last_cusum.toFixed(1)}`;
+    n.querySelector('[data-k="stats"]').textContent = `${st.evaluated} windows · ${st.exceed} over τ · ${st.alarms} alarms`;
   });
 }
 
@@ -389,15 +396,15 @@ function renderStats(s) {
 
 function logStep(time, r) {
   const tr = document.createElement('tr');
-  const actionable = r.mitigation_action !== 'ALLOW' || !r.is_correct;
+  const actionable = r.mitigation_action !== 'ALLOW' || r.alarm || !r.is_correct;
   tr.dataset.actionable = actionable ? '1' : '0';
   if (!r.is_correct) tr.className = 'err';
   tr.innerHTML = `
     <td class="t">${time}</td>
-    <td>${r.station_id}</td>
-    <td>W${r.window_idx}</td>
-    <td>${r.ensemble_score.toFixed(5)}</td>
-    <td>${r.confidence.toFixed(3)}</td>
+    <td>${r.station_label}</td>
+    <td>${r.start}</td>
+    <td>${(r.excess >= 0 ? '+' : '') + r.excess.toFixed(2)}</td>
+    <td>${r.cusum.toFixed(2)}${r.alarm ? ' ▲' : ''}</td>
     <td><span class="tag ${r.mitigation_action}">${TIER_LABEL[r.mitigation_action]}</span></td>
     <td class="${r.true_label ? 'truth-a' : 'truth-n'}">${r.true_label ? 'ATTACK' : 'NORMAL'}</td>
     <td class="${r.is_correct ? 'res-ok' : 'res-err'}">${outcomeLabel(r)}</td>`;
@@ -426,8 +433,8 @@ function applyLogFilter() {
 /* ---------------- Helpers ---------------- */
 
 function outcomeLabel(r) {
-  if (r.true_label && r.pred_label) return 'TP · detected';
-  if (!r.true_label && !r.pred_label) return 'TN · passed';
+  if (r.true_label && r.pred_label) return 'TP · over τ';
+  if (!r.true_label && !r.pred_label) return 'TN · under τ';
   if (r.pred_label) return 'FP · false alarm';
   return 'FN · missed';
 }
@@ -439,13 +446,13 @@ function setKv(id, text, cls) {
 }
 
 function setMeter(valId, fillId, v) {
-  $(valId).textContent = v.toFixed(4);
-  $(fillId).style.width = `${Math.min(100, Math.max(0, v * 100))}%`;
+  $(valId).textContent = v.toFixed(3);
+  $(fillId).style.width = `${Math.min(100, Math.max(0, (100 * v) / Z_BAR_MAX))}%`;
 }
 
 function tickClock() { $('clock').textContent = new Date().toTimeString().slice(0, 8); }
 function mean(a) { return a.reduce((x, y) => x + y, 0) / a.length; }
-function ms(v) { return `${v.toFixed(1)} ms`; }
+function ms(v) { return v == null ? '--' : `${v.toFixed(1)} ms`; }
 function cssId(s) { return s.replace(/[^a-zA-Z0-9_-]/g, '_'); }
 
 function fmt(v) {

@@ -1,14 +1,14 @@
 @echo off
 title AMTEAD EVCI Security Console
 echo ======================================================================
-echo   AMTEAD EVCI Security Console
-echo   Live Deep SVDD + Contractive AE inference on the CICEV2023 test split
+echo   AMTEAD-v2 EVCI Security Console
+echo   Live AMTEAD-v2 inference on held-out CICEV2023 test windows
 echo ======================================================================
 echo.
 cd /d "%~dp0"
-if not exist "data\cicev_test_package.pkl" (
-  echo Test package missing - building it from the CICEV2023 dataset ...
-  python build_real_dataset.py || goto :error
+if not exist "data\cicev_v2_package.pkl" (
+  echo Playback package missing - building it from the CICEV2023 dataset ...
+  python build_v2_package.py || goto :error
 )
 echo Open http://localhost:8000 in a browser. Press Ctrl+C to stop.
 echo.

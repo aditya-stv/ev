@@ -1,7 +1,7 @@
 /**
  * Canvas renderers for the AMTEAD console.
- * - HpcSparkline: one HPC channel over the 25-sample window, feature window shaded.
- * - ScoreTrend: ensemble score history on a log axis with tau and tier edges.
+ * - HpcSparkline: one HPC channel over the 25-sample window.
+ * - ScoreTrend: excess of the fused score over the host threshold (linear, clipped to [-5, 5]).
  */
 
 const CHART_COLORS = {
@@ -44,7 +44,7 @@ class HpcSparkline extends HiDpiCanvas {
     super(canvas);
     this.color = color;
     this.values = [];
-    this.featureWindow = 20;
+    this.featureWindow = 25;
   }
 
   setData(values) {
@@ -106,20 +106,13 @@ class HpcSparkline extends HiDpiCanvas {
 }
 
 class ScoreTrend extends HiDpiCanvas {
+  /* Excess of the fused score over the host's conformal threshold, clipped to [-5, 5] as in the CUSUM. */
   constructor(canvas) {
     super(canvas);
     this.points = [];
     this.maxPoints = 120;
-    this.tau = null;
-    this.tierMultiples = [];
-    this.yMin = 1e-4;
-    this.yMax = 1;
-  }
-
-  configure(tau, tierMultiples) {
-    this.tau = tau;
-    this.tierMultiples = tierMultiples;
-    this.draw();
+    this.yMin = -5;
+    this.yMax = 5;
   }
 
   push(p) {
@@ -134,44 +127,33 @@ class ScoreTrend extends HiDpiCanvas {
     const { ctx, w, h } = this;
     ctx.clearRect(0, 0, w, h);
     const padL = 52, padR = 74, padT = 10, padB = 24;
-    const lmin = Math.log10(this.yMin), lmax = Math.log10(this.yMax);
-    const y = v => padT + (1 - (Math.log10(Math.min(this.yMax, Math.max(this.yMin, v))) - lmin) / (lmax - lmin)) * (h - padT - padB);
+    const y = v => padT + (1 - (Math.min(this.yMax, Math.max(this.yMin, v)) - this.yMin) / (this.yMax - this.yMin)) * (h - padT - padB);
     const x = i => padL + (i / (this.maxPoints - 1)) * (w - padL - padR);
 
-    // Decades
+    // Grid
     ctx.font = '10px "IBM Plex Mono", monospace';
     ctx.textBaseline = 'middle';
-    for (let e = lmin; e <= lmax; e++) {
-      const yy = Math.round(y(10 ** e)) + 0.5;
+    for (let v = this.yMin; v <= this.yMax; v += 2.5) {
+      const yy = Math.round(y(v)) + 0.5;
       ctx.strokeStyle = CHART_COLORS.grid;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
       ctx.fillStyle = CHART_COLORS.text;
       ctx.textAlign = 'right';
-      ctx.fillText(e === 0 ? '1' : `1e${e}`, padL - 6, yy);
+      ctx.fillText(v > 0 ? `+${v}` : `${v}`, padL - 6, yy);
     }
 
-    // Tier edges + tau
-    if (this.tau) {
-      const names = ['THROTTLE 25', 'THROTTLE 75', 'BLOCK'];
-      this.tierMultiples.slice(1).forEach((m, i) => {
-        const yy = Math.round(y(this.tau * m)) + 0.5;
-        ctx.strokeStyle = CHART_COLORS.axis;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = CHART_COLORS.text;
-        ctx.textAlign = 'left';
-        ctx.fillText(names[i], w - padR + 6, yy);
-      });
-      const ty = Math.round(y(this.tau)) + 0.5;
-      ctx.strokeStyle = CHART_COLORS.strong;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(w - padR, ty); ctx.stroke();
-      ctx.fillStyle = CHART_COLORS.strong;
-      ctx.textAlign = 'left';
-      ctx.fillText('τ  MONITOR', w - padR + 6, ty);
-    }
+    // Host threshold (excess = 0)
+    const ty = Math.round(y(0)) + 0.5;
+    ctx.strokeStyle = CHART_COLORS.strong;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(w - padR, ty); ctx.stroke();
+    ctx.fillStyle = CHART_COLORS.strong;
+    ctx.textAlign = 'left';
+    ctx.fillText('τ host', w - padR + 6, ty);
+    ctx.fillStyle = CHART_COLORS.text;
+    ctx.fillText('over τ', w - padR + 6, y(3.75));
+    ctx.fillText('under τ', w - padR + 6, y(-3.75));
 
     // X axis caption
     ctx.fillStyle = CHART_COLORS.text;

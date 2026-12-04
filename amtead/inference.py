@@ -61,33 +61,62 @@ class Detector:
         return np.mean(z, axis=0)
 
     # ---------------------------------------------------------------- score
-    def score(self, W: np.ndarray, hosts) -> np.ndarray:
-        """W: (n, 25, 3) raw HPC windows (cycles, instructions, branches). Returns fused z-scores."""
+    def explain(self, W: np.ndarray, hosts, timings: dict | None = None) -> dict:
+        """Every intermediate of the scoring path for (n, 25, 3) raw windows.
+
+        Returns features (raw, 46), scaled features, per-component raw scores and standardised
+        z-scores (two-sided components as |z|), and the fused score. ``timings`` (optional dict) is
+        filled with per-stage wall time in ms.
+        """
+        t = [time.perf_counter()]
         W = np.asarray(W, float)
         hosts = np.asarray(hosts, dtype=object) if not np.isscalar(hosts) else np.full(len(W), hosts, dtype=object)
         g = hosts if self.context == "per_host" else np.full(len(W), "__all__", dtype=object)
-        F = self.scaler.transform(extract(W), g)
-        raw = {}
+        F_raw = extract(W)
+        t.append(time.perf_counter())
+        F = self.scaler.transform(F_raw, g)
+        t.append(time.perf_counter())
+        raw, z = {}, {}
         for c in self.names:
             if c == "SeqAE":
                 raw[c] = self.models[c].score(raw_window_scale(W, g, self.raw_stats))
             else:
                 raw[c] = self.models[c].score(F)
-        return self._fuse(raw)
+            zc = self.std[c](raw[c])
+            z[c] = np.abs(zc) if c in self.two_sided else zc
+            t.append(time.perf_counter())
+        fused = np.mean([z[c] for c in self.names], axis=0)
+        t.append(time.perf_counter())
+        if timings is not None:
+            stages = ["features", "scaler", *self.names, "fusion"]
+            timings.update({s: (b - a) * 1e3 for s, a, b in zip(stages, t[:-1], t[1:])})
+        return {"features": F_raw, "scaled": F, "raw": raw, "z": z, "fused": fused}
+
+    def score(self, W: np.ndarray, hosts) -> np.ndarray:
+        """W: (n, 25, 3) raw HPC windows (cycles, instructions, branches). Returns fused z-scores."""
+        return self.explain(W, hosts)["fused"]
+
+    def advance(self, state: dict | None, z: float, host: str):
+        """Pure streaming update: (state before the window, its fused score) -> (decision, new state).
+
+        state = {"S": CUSUM statistic, "hist": last ``tier_window`` exceedances}; None starts fresh.
+        """
+        state = state or {"S": 0.0, "hist": []}
+        thr = float(self.thr([host])[0])
+        ex = float(np.clip(z - thr, -5, 5))
+        S = max(0.0, float(state["S"]) + ex - self.cusum_k)
+        h = (list(state["hist"]) + [bool(ex > 0)])[-self.tier_window:]
+        tier = int(min(4, (sum(h) * 5) // (self.tier_window + 1)))
+        res = {"score": float(z), "threshold": thr, "exceed": ex > 0, "excess": ex, "cusum": S,
+               "alarm": bool(S > self.cusum_h), "tier": tier}
+        return res, {"S": S, "hist": h}
 
     def step(self, window: np.ndarray, host: str) -> dict:
         """Streaming decision for one new window from one host."""
         z = float(self.score(window[None], [host])[0])
-        thr = float(self.thr([host])[0])
-        ex = float(np.clip(z - thr, -5, 5))
-        S = max(0.0, self._S.get(host, 0.0) + ex - self.cusum_k)
-        self._S[host] = S
-        h = self._hist.setdefault(host, [])
-        h.append(ex > 0)
-        del h[:-self.tier_window]
-        tier = int(min(4, (sum(h) * 5) // (self.tier_window + 1)))
-        return {"score": z, "threshold": thr, "exceed": ex > 0, "cusum": S,
-                "alarm": S > self.cusum_h, "tier": tier}
+        res, st = self.advance({"S": self._S.get(host, 0.0), "hist": self._hist.get(host, [])}, z, host)
+        self._S[host], self._hist[host] = st["S"], st["hist"]
+        return res
 
     # ----------------------------------------------------------- save/load
     def save(self, path):

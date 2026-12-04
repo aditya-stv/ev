@@ -29,3 +29,14 @@ def test_roundtrip(tmp_path):
     np.testing.assert_allclose(det.score(W, ["h1"] * 50), det2.score(W, ["h1"] * 50), rtol=1e-5, atol=1e-6)
     d = det2.step(W[0], "h1")
     assert set(d) >= {"score", "threshold", "alarm", "tier", "cusum"}
+
+    # explain() is the same path as score(); step() is advance() with per-host state
+    ex = det2.explain(W, ["h1"] * 50)
+    np.testing.assert_array_equal(ex["fused"], det2.score(W, ["h1"] * 50))
+    assert ex["features"].shape == (50, 46) and set(ex["z"]) == set(det2.names)
+    det3 = Detector.load(tmp_path)
+    st = None
+    for w in W[:15]:
+        s = det3.step(w, "h1")
+        a, st = det3.advance(st, s["score"], "h1")
+        assert a == s

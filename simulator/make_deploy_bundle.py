@@ -1,13 +1,17 @@
 """
-Assemble a self-contained, Docker-ready web service folder:
+Assemble a self-contained, Docker-ready web service folder for the AMTEAD-v2 console:
 
     ../amtead-webapp/
-        Dockerfile, requirements.txt, README.md, .dockerignore
-        simulator/  (server, engine, static UI, test package)
-        code/       (model classes + models_best/amtead_ensemble.pkl)
+        app.py, Dockerfile, requirements.txt, README.md, .dockerignore
+        amtead/     (the detector package, Python sources only)
+        models_v2/  (released detector: config.json, LOF.npz, SeqAE.pt; no pickled code)
+        simulator/  (server, engine, static UI, v2 playback package)
 
-The folder can be pushed as-is to Hugging Face Spaces, Render, Railway,
-Fly.io, Google Cloud Run, or any VPS with Docker.
+The folder can be pushed as-is to Hugging Face Spaces, Render, Railway, Fly.io, Google Cloud Run, or any
+VPS with Docker.
+
+    python simulator/build_v2_package.py     # once, needs the CICEV2023 dataset
+    python simulator/make_deploy_bundle.py
 """
 
 import shutil
@@ -16,21 +20,19 @@ from pathlib import Path
 SIM = Path(__file__).resolve().parent
 ROOT = SIM.parent
 OUT = ROOT / "amtead-webapp"
-CODE_DIR = ROOT / "legacy"
-if not (CODE_DIR / "advanced_features.py").exists():  # v1 model code lives in legacy/
-    CODE_DIR = ROOT
 
-SIM_FILES = ["server.py", "engine.py", "data_manager.py", "amtead_core.py", "data/cicev_test_package.pkl"]
-CODE_FILES = ["advanced_features.py", "deep_svdd_advanced.py", "contractive_ae.py", "models_best/amtead_ensemble.pkl"]
+SIM_FILES = ["server.py", "engine.py", "data_manager.py", "core_v2.py", "data/cicev_v2_package.pkl"]
+MODEL_FILES = ["config.json", "LOF.npz", "SeqAE.pt"]
 
+# LOF is refit from its stored reference points at load: pin the library versions the package was
+# built with so live scores match the offline evaluation exactly.
 REQUIREMENTS = """\
 torch==2.8.0
 numpy==1.26.4
-scipy==1.13.1
-scikit-learn==1.7.2
+scipy==1.17.0
+scikit-learn==1.8.0
 fastapi
 uvicorn[standard]
-requests
 """
 
 # Entry point for a free Hugging Face *Gradio* Space (also runnable anywhere
@@ -45,7 +47,7 @@ sys.path.insert(0, str(ROOT / "simulator"))
 
 # Hugging Face ZeroGPU hardware requires the `spaces` package (imported before
 # torch) and at least one @spaces.GPU function. AMTEAD inference runs on CPU
-# (~20-40 ms per window), so this placeholder is declared but never called.
+# (a few ms per window), so this placeholder is declared but never called.
 try:
     import spaces
 
@@ -67,12 +69,12 @@ def _zerogpu_startup():
         startup()
 
 import uvicorn
-from server import app  # AMTEAD FastAPI app: console at "/", WebSocket at /ws/telemetry
+from server import app  # AMTEAD-v2 FastAPI app: console at "/", WebSocket at /ws/telemetry
 
 try:  # small Gradio page at /gradio so the Gradio SDK runtime is satisfied
     import gradio as gr
-    with gr.Blocks(title="AMTEAD") as about:
-        gr.Markdown("## AMTEAD EVCI Security Console\\n\\nThe live console is at the [root URL](/).")
+    with gr.Blocks(title="AMTEAD-v2") as about:
+        gr.Markdown("## AMTEAD-v2 EVCI Security Console\\n\\nThe live console is at the [root URL](/).")
     app = gr.mount_gradio_app(app, about, path="/gradio")
 except Exception as exc:  # gradio not installed (Docker/VPS): serve the console only
     print(f"[app] Gradio page not mounted: {exc}")
@@ -97,7 +99,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY --chown=app:app code ./code
+COPY --chown=app:app amtead ./amtead
+COPY --chown=app:app models_v2 ./models_v2
 COPY --chown=app:app simulator ./simulator
 
 USER app
@@ -109,7 +112,7 @@ CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-7860} --worke
 
 README = """\
 ---
-title: AMTEAD EVCI Security Console
+title: AMTEAD-v2 EVCI Security Console
 emoji: ⚡
 colorFrom: blue
 colorTo: gray
@@ -120,10 +123,16 @@ app_file: app.py
 pinned: false
 ---
 
-# AMTEAD EVCI Security Console
+# AMTEAD-v2 EVCI Security Console
 
-Live unsupervised DDoS detection (Deep SVDD + Contractive AE ensemble) and
-5-tier graduated mitigation on the CICEV2023 test split.
+Label-free DDoS detection on hardware performance counters for EV charging authentication. The console
+replays the released AMTEAD-v2 detector (LOF + two-sided sequence autoencoder, per-host split-conformal
+thresholds at alpha = 1 %, CUSUM alarm, five admission tiers) live on the 5,823 held-out CICEV2023 test
+windows of the rotated-blocked protocol, and checks every live decision against the offline evaluation.
+
+On these windows the detector reaches AUROC 0.910 at 0.63 % false-positive rate. It does not keep that
+false-alarm rate under regime change (4.2 % on unseen attack types, 12.9 % under benign traffic surges,
+9.4 % on new hosts). Code, paper and full results: https://github.com/aditya-stv/ev (branch rework-v2).
 
 Run locally without Docker:
 
@@ -149,10 +158,10 @@ def main():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SIM / rel, dst)
     shutil.copytree(SIM / "static", OUT / "simulator" / "static")
-    for rel in CODE_FILES:
-        dst = OUT / "legacy" / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(CODE_DIR / rel, dst)
+    shutil.copytree(ROOT / "amtead", OUT / "amtead", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (OUT / "models_v2").mkdir(parents=True)
+    for rel in MODEL_FILES:
+        shutil.copy2(ROOT / "models_v2" / rel, OUT / "models_v2" / rel)
     (OUT / "requirements.txt").write_text(REQUIREMENTS)
     (OUT / "Dockerfile").write_text(DOCKERFILE)
     (OUT / "app.py").write_text(APP_PY, encoding="utf-8")
