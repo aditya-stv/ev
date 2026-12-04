@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from amtead.data.cicev2023 import DEFAULT_ROOT, load_traces
-from amtead.data.splits import ATTACK_TYPES, chrono_all, gaussian_holdout, leave_one_attack_type_out, leave_one_host_out
+from amtead.data.splits import ATTACK_TYPES, blocked_all, chrono_all, gaussian_holdout, leave_one_attack_type_out, leave_one_host_out
 from amtead.data.windows import make_windows, window_trace
 from amtead.features.v2 import FEATURE_NAMES, ContextScaler, extract
 
@@ -63,29 +63,25 @@ def test_conflicts_excluded(traces):
 
 
 def _ranges_disjoint(split):
-    by_trace = {}
-    for part in ("ref", "cal", "test", "train"):
+    """No raw sample may be used by two of train/cal/test (ref is allowed to alias train)."""
+    used = {}
+    for part in ("train", "cal", "test"):
         ws = split.get(part)
-        if ws is None or len(ws.y) == 0:
-            continue
         for ti, s, e in zip(ws.trace_idx, ws.start, ws.end):
-            by_trace.setdefault(ti, {}).setdefault(part, []).append((s, e))
-    for ti, parts in by_trace.items():
-        spans = {p: (min(a for a, _ in v), max(b for _, b in v)) for p, v in parts.items()}
-        if "train" in spans and "ref" in spans and spans["train"] == spans["ref"]:
-            spans.pop("ref")          # ref may alias train in some protocols
-        items = sorted(spans.items(), key=lambda kv: kv[1][0])
-        for (p1, (a1, b1)), (p2, (a2, b2)) in zip(items, items[1:]):
-            if p1 in ("train", "ref") and p2 in ("train", "ref"):
-                continue
-            assert b1 <= a2, f"trace {ti}: {p1} {a1}-{b1} overlaps {p2} {a2}-{b2}"
+            used.setdefault((part, int(ti)), set()).update(range(int(s), int(e)))
+    for (p1, t1), s1 in used.items():
+        for (p2, t2), s2 in used.items():
+            if t1 == t2 and p1 < p2:
+                assert not (s1 & s2), f"trace {t1}: {p1} and {p2} share samples"
 
 
-@pytest.mark.parametrize("proto", ["chrono", "loato", "gauss", "loho"])
+@pytest.mark.parametrize("proto", ["chrono", "blocked", "loato", "gauss", "loho"])
 def test_splits_no_overlap(traces, proto):
     tr, _ = traces
     if proto == "chrono":
         sp = chrono_all(tr)
+    elif proto == "blocked":
+        sp = blocked_all(tr)
     elif proto == "loato":
         sp = leave_one_attack_type_out(tr, ATTACK_TYPES[0])
     elif proto == "gauss":

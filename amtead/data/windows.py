@@ -32,18 +32,20 @@ def window_trace(n: int, length: int, stride: int, lo: int = 0, hi: int | None =
 
 
 def make_windows(traces, length=25, stride=5, ranges=None) -> WindowSet:
-    """``ranges``: optional dict trace_index -> (lo_frac, hi_frac); windows must lie fully inside."""
+    """``ranges``: optional dict trace_index -> (lo_frac, hi_frac) or a list of such pairs;
+    windows must lie fully inside one pair."""
     cols = {k: [] for k in WindowSet.__dataclass_fields__}
     for ti, t in enumerate(traces):
         n = len(t)
         if ranges is not None:
             if ti not in ranges:
                 continue
-            a, b = ranges[ti]
-            lo, hi = int(round(a * n)), int(round(b * n))
+            rr = ranges[ti]
+            rr = [rr] if isinstance(rr[0], (int, float)) else rr
         else:
-            lo, hi = 0, n
-        starts = window_trace(n, length, stride, lo, hi)
+            rr = [(0.0, 1.0)]
+        starts = np.concatenate([window_trace(n, length, stride, int(round(a * n)), int(round(b * n)))
+                                 for a, b in rr]).astype(int)
         if len(starts) == 0:
             continue
         idx = starts[:, None] + np.arange(length)[None, :]
