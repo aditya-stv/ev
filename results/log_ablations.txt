@@ -1,0 +1,370 @@
+blocked_all all all 0 IsolationForest 0.881
+blocked_all all all 0 LOF 0.928
+blocked_all all -level 0 IsolationForest 0.867
+blocked_all all -level 0 LOF 0.9
+blocked_all all -spread 0 IsolationForest 0.859
+blocked_all all -spread 0 LOF 0.918
+blocked_all all -shape 0 IsolationForest 0.892
+blocked_all all -shape 0 LOF 0.931
+blocked_all all -dynamics 0 IsolationForest 0.875
+blocked_all all -dynamics 0 LOF 0.931
+blocked_all all -spectral 0 IsolationForest 0.88
+blocked_all all -spectral 0 LOF 0.939
+blocked_all all -ratio 0 IsolationForest 0.868
+blocked_all all -ratio 0 LOF 0.912
+blocked_all all ratio+shape+dynamics 0 IsolationForest 0.861
+blocked_all all ratio+shape+dynamics 0 LOF 0.91
+loato Correct_ID all 0 IsolationForest 0.897
+loato Correct_ID all 0 LOF 0.907
+loato Correct_ID -level 0 IsolationForest 0.882
+loato Correct_ID -level 0 LOF 0.887
+loato Correct_ID -spread 0 IsolationForest 0.876
+loato Correct_ID -spread 0 LOF 0.909
+loato Correct_ID -shape 0 IsolationForest 0.894
+loato Correct_ID -shape 0 LOF 0.919
+loato Correct_ID -dynamics 0 IsolationForest 0.89
+loato Correct_ID -dynamics 0 LOF 0.911
+loato Correct_ID -spectral 0 IsolationForest 0.889
+loato Correct_ID -spectral 0 LOF 0.921
+loato Correct_ID -ratio 0 IsolationForest 0.877
+loato Correct_ID -ratio 0 LOF 0.875
+loato Correct_ID ratio+shape+dynamics 0 IsolationForest 0.874
+loato Correct_ID ratio+shape+dynamics 0 LOF 0.901
+loato Wrong_ID all 0 IsolationForest 0.889
+loato Wrong_ID all 0 LOF 0.779
+loato Wrong_ID -level 0 IsolationForest 0.888
+loato Wrong_ID -level 0 LOF 0.853
+loato Wrong_ID -spread 0 IsolationForest 0.843
+loato Wrong_ID -spread 0 LOF 0.748
+loato Wrong_ID -shape 0 IsolationForest 0.903
+loato Wrong_ID -shape 0 LOF 0.768
+loato Wrong_ID -dynamics 0 IsolationForest 0.847
+loato Wrong_ID -dynamics 0 LOF 0.776
+loato Wrong_ID -spectral 0 IsolationForest 0.891
+loato Wrong_ID -spectral 0 LOF 0.793
+loato Wrong_ID -ratio 0 IsolationForest 0.868
+loato Wrong_ID -ratio 0 LOF 0.724
+loato Wrong_ID ratio+shape+dynamics 0 IsolationForest 0.859
+loato Wrong_ID ratio+shape+dynamics 0 LOF 0.852
+loato Wrong_EV_TS all 0 IsolationForest 0.837
+loato Wrong_EV_TS all 0 LOF 0.809
+loato Wrong_EV_TS -level 0 IsolationForest 0.833
+loato Wrong_EV_TS -level 0 LOF 0.829
+loato Wrong_EV_TS -spread 0 IsolationForest 0.838
+loato Wrong_EV_TS -spread 0 LOF 0.838
+loato Wrong_EV_TS -shape 0 IsolationForest 0.84
+loato Wrong_EV_TS -shape 0 LOF 0.798
+loato Wrong_EV_TS -dynamics 0 IsolationForest 0.838
+loato Wrong_EV_TS -dynamics 0 LOF 0.81
+loato Wrong_EV_TS -spectral 0 IsolationForest 0.836
+loato Wrong_EV_TS -spectral 0 LOF 0.804
+loato Wrong_EV_TS -ratio 0 IsolationForest 0.835
+loato Wrong_EV_TS -ratio 0 LOF 0.781
+loato Wrong_EV_TS ratio+shape+dynamics 0 IsolationForest 0.834
+loato Wrong_EV_TS ratio+shape+dynamics 0 LOF 0.872
+loato Wrong_CS_TS all 0 IsolationForest 0.832
+loato Wrong_CS_TS all 0 LOF 0.887
+loato Wrong_CS_TS -level 0 IsolationForest 0.824
+loato Wrong_CS_TS -level 0 LOF 0.859
+loato Wrong_CS_TS -spread 0 IsolationForest 0.82
+loato Wrong_CS_TS -spread 0 LOF 0.889
+loato Wrong_CS_TS -shape 0 IsolationForest 0.847
+loato Wrong_CS_TS -shape 0 LOF 0.888
+loato Wrong_CS_TS -dynamics 0 IsolationForest 0.825
+loato Wrong_CS_TS -dynamics 0 LOF 0.89
+loato Wrong_CS_TS -spectral 0 IsolationForest 0.83
+loato Wrong_CS_TS -spectral 0 LOF 0.901
+loato Wrong_CS_TS -ratio 0 IsolationForest 0.816
+loato Wrong_CS_TS -ratio 0 LOF 0.868
+loato Wrong_CS_TS ratio+shape+dynamics 0 IsolationForest 0.803
+loato Wrong_CS_TS ratio+shape+dynamics 0 LOF 0.871
+                                                   mean    std
+protocol    variant              method                       
+blocked_all -dynamics            IsolationForest  0.875    NaN
+                                 LOF              0.931    NaN
+            -level               IsolationForest  0.867    NaN
+                                 LOF              0.900    NaN
+            -ratio               IsolationForest  0.868    NaN
+                                 LOF              0.912    NaN
+            -shape               IsolationForest  0.892    NaN
+                                 LOF              0.931    NaN
+            -spectral            IsolationForest  0.880    NaN
+                                 LOF              0.939    NaN
+            -spread              IsolationForest  0.859    NaN
+                                 LOF              0.918    NaN
+            all                  IsolationForest  0.881    NaN
+                                 LOF              0.928    NaN
+            ratio+shape+dynamics IsolationForest  0.861    NaN
+                                 LOF              0.910    NaN
+loato       -dynamics            IsolationForest  0.850  0.028
+                                 LOF              0.847  0.064
+            -level               IsolationForest  0.857  0.033
+                                 LOF              0.857  0.024
+            -ratio               IsolationForest  0.849  0.029
+                                 LOF              0.812  0.072
+            -shape               IsolationForest  0.871  0.032
+                                 LOF              0.843  0.072
+            -spectral            IsolationForest  0.861  0.033
+                                 LOF              0.855  0.065
+            -spread              IsolationForest  0.844  0.023
+                                 LOF              0.846  0.072
+            all                  IsolationForest  0.864  0.034
+                                 LOF              0.846  0.062
+            ratio+shape+dynamics IsolationForest  0.842  0.031
+                                 LOF              0.874  0.020
+contam 0.0 0 IsolationForest 0.646
+contam 0.0 0 LOF 0.525
+contam 0.0 0 SeqAE 0.708
+contam 0.0 0 AMTEAD-v2 0.557
+contam 0.0 1 IsolationForest 0.654
+contam 0.0 1 LOF 0.525
+contam 0.0 1 SeqAE 0.713
+contam 0.0 1 AMTEAD-v2 0.558
+contam 0.0 2 IsolationForest 0.632
+contam 0.0 2 LOF 0.525
+contam 0.0 2 SeqAE 0.725
+contam 0.0 2 AMTEAD-v2 0.585
+contam 0.01 0 IsolationForest 0.644
+contam 0.01 0 LOF 0.447
+contam 0.01 0 SeqAE 0.715
+contam 0.01 0 AMTEAD-v2 0.499
+contam 0.01 1 IsolationForest 0.672
+contam 0.01 1 LOF 0.456
+contam 0.01 1 SeqAE 0.712
+contam 0.01 1 AMTEAD-v2 0.508
+contam 0.01 2 IsolationForest 0.637
+contam 0.01 2 LOF 0.435
+contam 0.01 2 SeqAE 0.734
+contam 0.01 2 AMTEAD-v2 0.514
+contam 0.02 0 IsolationForest 0.63
+contam 0.02 0 LOF 0.264
+contam 0.02 0 SeqAE 0.722
+contam 0.02 0 AMTEAD-v2 0.41
+contam 0.02 1 IsolationForest 0.653
+contam 0.02 1 LOF 0.241
+contam 0.02 1 SeqAE 0.704
+contam 0.02 1 AMTEAD-v2 0.376
+contam 0.02 2 IsolationForest 0.634
+contam 0.02 2 LOF 0.168
+contam 0.02 2 SeqAE 0.738
+contam 0.02 2 AMTEAD-v2 0.375
+contam 0.05 0 IsolationForest 0.611
+contam 0.05 0 LOF 0.116
+contam 0.05 0 SeqAE 0.704
+contam 0.05 0 AMTEAD-v2 0.326
+contam 0.05 1 IsolationForest 0.608
+contam 0.05 1 LOF 0.126
+contam 0.05 1 SeqAE 0.704
+contam 0.05 1 AMTEAD-v2 0.322
+contam 0.05 2 IsolationForest 0.59
+contam 0.05 2 LOF 0.119
+contam 0.05 2 SeqAE 0.719
+contam 0.05 2 AMTEAD-v2 0.335
+                                mean    std
+contamination method                       
+0.00          AMTEAD-v2        0.566  0.016
+              IsolationForest  0.644  0.011
+              LOF              0.525  0.000
+              SeqAE            0.715  0.009
+0.01          AMTEAD-v2        0.507  0.007
+              IsolationForest  0.651  0.019
+              LOF              0.446  0.011
+              SeqAE            0.720  0.012
+0.02          AMTEAD-v2        0.387  0.020
+              IsolationForest  0.639  0.012
+              LOF              0.224  0.050
+              SeqAE            0.721  0.017
+0.05          AMTEAD-v2        0.328  0.007
+              IsolationForest  0.603  0.012
+              LOF              0.121  0.005
+              SeqAE            0.709  0.009
+loho 2-39-131-30 pooled 0 IsolationForest 0.922
+loho 2-39-131-30 pooled 0 LOF 0.891
+loho 2-39-131-30 pooled 0 SeqAE 0.945
+loho 2-39-131-30 pooled 0 AMTEAD-v2 0.916
+loho 2-39-131-30 per_host 0 IsolationForest 0.894
+loho 2-39-131-30 per_host 0 LOF 0.703
+loho 2-39-131-30 per_host 0 SeqAE 0.93
+loho 2-39-131-30 per_host 0 AMTEAD-v2 0.788
+loho 2-39-139-28 pooled 0 IsolationForest 0.923
+loho 2-39-139-28 pooled 0 LOF 0.943
+loho 2-39-139-28 pooled 0 SeqAE 0.96
+loho 2-39-139-28 pooled 0 AMTEAD-v2 0.957
+loho 2-39-139-28 per_host 0 IsolationForest 0.918
+loho 2-39-139-28 per_host 0 LOF 0.765
+loho 2-39-139-28 per_host 0 SeqAE 0.929
+loho 2-39-139-28 per_host 0 AMTEAD-v2 0.841
+loho 2-39-89-25 pooled 0 IsolationForest 0.906
+loho 2-39-89-25 pooled 0 LOF 0.886
+loho 2-39-89-25 pooled 0 SeqAE 0.896
+loho 2-39-89-25 pooled 0 AMTEAD-v2 0.893
+loho 2-39-89-25 per_host 0 IsolationForest 0.882
+loho 2-39-89-25 per_host 0 LOF 0.686
+loho 2-39-89-25 per_host 0 SeqAE 0.864
+loho 2-39-89-25 per_host 0 AMTEAD-v2 0.752
+loho GS_1 pooled 0 IsolationForest 0.069
+loho GS_1 pooled 0 LOF 0.266
+loho GS_1 pooled 0 SeqAE 0.089
+loho GS_1 pooled 0 AMTEAD-v2 0.109
+loho GS_1 per_host 0 IsolationForest 0.298
+loho GS_1 per_host 0 LOF 0.492
+loho GS_1 per_host 0 SeqAE 0.103
+loho GS_1 per_host 0 AMTEAD-v2 0.257
+                                         mean  std
+context  held_out_host method                     
+per_host 2-39-131-30   AMTEAD-v2        0.788  NaN
+                       IsolationForest  0.894  NaN
+                       LOF              0.703  NaN
+                       SeqAE            0.930  NaN
+         2-39-139-28   AMTEAD-v2        0.841  NaN
+                       IsolationForest  0.918  NaN
+                       LOF              0.765  NaN
+                       SeqAE            0.929  NaN
+         2-39-89-25    AMTEAD-v2        0.752  NaN
+                       IsolationForest  0.882  NaN
+                       LOF              0.686  NaN
+                       SeqAE            0.864  NaN
+         GS_1          AMTEAD-v2        0.257  NaN
+                       IsolationForest  0.298  NaN
+                       LOF              0.492  NaN
+                       SeqAE            0.103  NaN
+pooled   2-39-131-30   AMTEAD-v2        0.916  NaN
+                       IsolationForest  0.922  NaN
+                       LOF              0.891  NaN
+                       SeqAE            0.945  NaN
+         2-39-139-28   AMTEAD-v2        0.957  NaN
+                       IsolationForest  0.923  NaN
+                       LOF              0.943  NaN
+                       SeqAE            0.960  NaN
+         2-39-89-25    AMTEAD-v2        0.893  NaN
+                       IsolationForest  0.906  NaN
+                       LOF              0.886  NaN
+                       SeqAE            0.896  NaN
+         GS_1          AMTEAD-v2        0.109  NaN
+                       IsolationForest  0.069  NaN
+                       LOF              0.266  NaN
+                       SeqAE            0.089  NaN
+blocked_all all pooled 0 IsolationForest 0.874
+blocked_all all pooled 0 LOF 0.919
+blocked_all all pooled 0 SeqAE 0.779
+blocked_all all pooled 0 AMTEAD-v2 0.866
+blocked_all all per_host_type 0 IsolationForest 0.888
+blocked_all all per_host_type 0 LOF 0.929
+blocked_all all per_host_type 0 SeqAE 0.737
+blocked_all all per_host_type 0 AMTEAD-v2 0.911
+blocked_all all per_host 0 IsolationForest 0.881
+blocked_all all per_host 0 LOF 0.928
+blocked_all all per_host 0 SeqAE 0.742
+blocked_all all per_host 0 AMTEAD-v2 0.91
+loato Correct_ID pooled 0 IsolationForest 0.891
+loato Correct_ID pooled 0 LOF 0.905
+loato Correct_ID pooled 0 SeqAE 0.794
+loato Correct_ID pooled 0 AMTEAD-v2 0.876
+loato Correct_ID per_host_type 0 IsolationForest 0.9
+loato Correct_ID per_host_type 0 LOF 0.913
+loato Correct_ID per_host_type 0 SeqAE 0.738
+loato Correct_ID per_host_type 0 AMTEAD-v2 0.907
+loato Correct_ID per_host 0 IsolationForest 0.897
+loato Correct_ID per_host 0 LOF 0.907
+loato Correct_ID per_host 0 SeqAE 0.737
+loato Correct_ID per_host 0 AMTEAD-v2 0.9
+loato Wrong_ID pooled 0 IsolationForest 0.843
+loato Wrong_ID pooled 0 LOF 0.868
+loato Wrong_ID pooled 0 SeqAE 0.795
+loato Wrong_ID pooled 0 AMTEAD-v2 0.845
+loato Wrong_ID per_host_type 0 IsolationForest 0.894
+loato Wrong_ID per_host_type 0 LOF 0.782
+loato Wrong_ID per_host_type 0 SeqAE 0.767
+loato Wrong_ID per_host_type 0 AMTEAD-v2 0.807
+loato Wrong_ID per_host 0 IsolationForest 0.889
+loato Wrong_ID per_host 0 LOF 0.779
+loato Wrong_ID per_host 0 SeqAE 0.763
+loato Wrong_ID per_host 0 AMTEAD-v2 0.813
+loato Wrong_EV_TS pooled 0 IsolationForest 0.84
+loato Wrong_EV_TS pooled 0 LOF 0.808
+loato Wrong_EV_TS pooled 0 SeqAE 0.724
+loato Wrong_EV_TS pooled 0 AMTEAD-v2 0.772
+loato Wrong_EV_TS per_host_type 0 IsolationForest 0.849
+loato Wrong_EV_TS per_host_type 0 LOF 0.835
+loato Wrong_EV_TS per_host_type 0 SeqAE 0.682
+loato Wrong_EV_TS per_host_type 0 AMTEAD-v2 0.805
+loato Wrong_EV_TS per_host 0 IsolationForest 0.837
+loato Wrong_EV_TS per_host 0 LOF 0.809
+loato Wrong_EV_TS per_host 0 SeqAE 0.678
+loato Wrong_EV_TS per_host 0 AMTEAD-v2 0.788
+loato Wrong_CS_TS pooled 0 IsolationForest 0.845
+loato Wrong_CS_TS pooled 0 LOF 0.915
+loato Wrong_CS_TS pooled 0 SeqAE 0.781
+loato Wrong_CS_TS pooled 0 AMTEAD-v2 0.862
+loato Wrong_CS_TS per_host_type 0 IsolationForest 0.856
+loato Wrong_CS_TS per_host_type 0 LOF 0.895
+loato Wrong_CS_TS per_host_type 0 SeqAE 0.746
+loato Wrong_CS_TS per_host_type 0 AMTEAD-v2 0.868
+loato Wrong_CS_TS per_host 0 IsolationForest 0.832
+loato Wrong_CS_TS per_host 0 LOF 0.887
+loato Wrong_CS_TS per_host 0 SeqAE 0.742
+loato Wrong_CS_TS per_host 0 AMTEAD-v2 0.841
+                                            mean    std
+protocol    context       method                       
+blocked_all per_host      AMTEAD-v2        0.910    NaN
+                          IsolationForest  0.881    NaN
+                          LOF              0.928    NaN
+                          SeqAE            0.742    NaN
+            per_host_type AMTEAD-v2        0.911    NaN
+                          IsolationForest  0.888    NaN
+                          LOF              0.929    NaN
+                          SeqAE            0.737    NaN
+            pooled        AMTEAD-v2        0.866    NaN
+                          IsolationForest  0.874    NaN
+                          LOF              0.919    NaN
+                          SeqAE            0.779    NaN
+loato       per_host      AMTEAD-v2        0.836  0.048
+                          IsolationForest  0.864  0.034
+                          LOF              0.846  0.062
+                          SeqAE            0.730  0.037
+            per_host_type AMTEAD-v2        0.847  0.050
+                          IsolationForest  0.875  0.026
+                          LOF              0.856  0.060
+                          SeqAE            0.733  0.036
+            pooled        AMTEAD-v2        0.839  0.046
+                          IsolationForest  0.855  0.024
+                          LOF              0.874  0.048
+                          SeqAE            0.774  0.034
+blocked_all all 0.0 0 0.872
+blocked_all all 0.001 0 0.877
+blocked_all all 0.01 0 0.869
+blocked_all all 0.1 0 0.872
+blocked_all all 1.0 0 0.888
+loato Correct_ID 0.0 0 0.876
+loato Correct_ID 0.001 0 0.856
+loato Correct_ID 0.01 0 0.873
+loato Correct_ID 0.1 0 0.873
+loato Correct_ID 1.0 0 0.844
+loato Wrong_ID 0.0 0 0.813
+loato Wrong_ID 0.001 0 0.807
+loato Wrong_ID 0.01 0 0.802
+loato Wrong_ID 0.1 0 0.762
+loato Wrong_ID 1.0 0 0.808
+loato Wrong_EV_TS 0.0 0 0.827
+loato Wrong_EV_TS 0.001 0 0.817
+loato Wrong_EV_TS 0.01 0 0.808
+loato Wrong_EV_TS 0.1 0 0.828
+loato Wrong_EV_TS 1.0 0 0.837
+loato Wrong_CS_TS 0.0 0 0.834
+loato Wrong_CS_TS 0.001 0 0.843
+loato Wrong_CS_TS 0.01 0 0.833
+loato Wrong_CS_TS 0.1 0 0.808
+loato Wrong_CS_TS 1.0 0 0.809
+                    mean    std
+protocol    lam                
+blocked_all 0.000  0.872    NaN
+            0.001  0.877    NaN
+            0.010  0.869    NaN
+            0.100  0.872    NaN
+            1.000  0.888    NaN
+loato       0.000  0.837  0.027
+            0.001  0.831  0.022
+            0.010  0.829  0.032
+            0.100  0.818  0.046
+            1.000  0.825  0.019
+ALL_ABLATIONS_DONE

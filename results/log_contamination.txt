@@ -1,0 +1,66 @@
+contam 0.0 0 IsolationForest 0.881
+contam 0.0 0 LOF 0.928
+contam 0.0 0 SeqAE 0.742
+contam 0.0 0 AMTEAD-v2 0.91
+contam 0.0 1 IsolationForest 0.874
+contam 0.0 1 LOF 0.928
+contam 0.0 1 SeqAE 0.741
+contam 0.0 1 AMTEAD-v2 0.91
+contam 0.0 2 IsolationForest 0.868
+contam 0.0 2 LOF 0.928
+contam 0.0 2 SeqAE 0.741
+contam 0.0 2 AMTEAD-v2 0.909
+contam 0.01 0 IsolationForest 0.882
+contam 0.01 0 LOF 0.844
+contam 0.01 0 SeqAE 0.741
+contam 0.01 0 AMTEAD-v2 0.846
+contam 0.01 1 IsolationForest 0.872
+contam 0.01 1 LOF 0.89
+contam 0.01 1 SeqAE 0.743
+contam 0.01 1 AMTEAD-v2 0.873
+contam 0.01 2 IsolationForest 0.874
+contam 0.01 2 LOF 0.892
+contam 0.01 2 SeqAE 0.737
+contam 0.01 2 AMTEAD-v2 0.874
+contam 0.02 0 IsolationForest 0.893
+contam 0.02 0 LOF 0.762
+contam 0.02 0 SeqAE 0.741
+contam 0.02 0 AMTEAD-v2 0.808
+contam 0.02 1 IsolationForest 0.872
+contam 0.02 1 LOF 0.665
+contam 0.02 1 SeqAE 0.741
+contam 0.02 1 AMTEAD-v2 0.792
+contam 0.02 2 IsolationForest 0.868
+contam 0.02 2 LOF 0.767
+contam 0.02 2 SeqAE 0.738
+contam 0.02 2 AMTEAD-v2 0.799
+contam 0.05 0 IsolationForest 0.879
+contam 0.05 0 LOF 0.473
+contam 0.05 0 SeqAE 0.74
+contam 0.05 0 AMTEAD-v2 0.715
+contam 0.05 1 IsolationForest 0.871
+contam 0.05 1 LOF 0.426
+contam 0.05 1 SeqAE 0.738
+contam 0.05 1 AMTEAD-v2 0.687
+contam 0.05 2 IsolationForest 0.867
+contam 0.05 2 LOF 0.425
+contam 0.05 2 SeqAE 0.739
+contam 0.05 2 AMTEAD-v2 0.696
+                                mean    std
+contamination method                       
+0.00          AMTEAD-v2        0.910  0.001
+              IsolationForest  0.874  0.007
+              LOF              0.928  0.000
+              SeqAE            0.741  0.001
+0.01          AMTEAD-v2        0.865  0.016
+              IsolationForest  0.876  0.005
+              LOF              0.875  0.027
+              SeqAE            0.740  0.003
+0.02          AMTEAD-v2        0.800  0.008
+              IsolationForest  0.877  0.013
+              LOF              0.732  0.058
+              SeqAE            0.740  0.001
+0.05          AMTEAD-v2        0.700  0.014
+              IsolationForest  0.873  0.006
+              LOF              0.442  0.027
+              SeqAE            0.739  0.001

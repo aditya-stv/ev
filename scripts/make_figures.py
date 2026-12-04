@@ -59,6 +59,9 @@ def fig_drift():
 
 def fig_protocols():
     rows = json.load(open(os.path.join(RES, "benchmark_per_host.json")))
+    p2 = os.path.join(RES, "part2", "benchmark_per_host.json")
+    if os.path.exists(p2):
+        rows += json.load(open(p2))
     D = pd.DataFrame(rows)
     methods = ["IsolationForest", "LOF", "v1-architecture (CAE+DeepSVDD)", "AMTEAD-v2",
                "AMTEAD-v2-SAD (semi-sup.)", "XGBoost (sup.)"]
@@ -105,7 +108,7 @@ def fig_scenarios():
     ax.set_xticks(range(4), cn)
     ax.set_ylabel("AUROC (blocked, seed 0)")
     ax.set_ylim(0, 1.05)
-    ax.legend(fontsize=6, ncol=2, loc="lower left")
+    ax.legend(fontsize=6, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     save(fig, "scenarios")
 
 
@@ -115,28 +118,31 @@ def fig_sequential():
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.2))
     rules = ["single", "k_of_n", "cusum"]
     rn = ["Single window", "3-of-5", "CUSUM"]
+    D = D[D.gaussian == "Gaussian_Off"]  # same scenario as the first rows of Table V
     for i, (r, nm) in enumerate(zip(rules, rn)):
-        d = D[(D.rule == r) & D.detected]
-        x = np.sort(d.delay_s.values)
-        n_all = (D.rule == r).sum()
-        axs[0].step(np.r_[0, x], np.r_[0, np.arange(1, len(x) + 1) / n_all], where="post", lw=2, color=C[i],
-                    label=f"{nm} ({D[D.rule == r].fa_per_hour.mean():.0f} FA/h)")
+        Dr = D[D.rule == r]
+        x = np.sort(Dr[Dr.detected].delay_s.values)
+        axs[0].step(np.r_[0, x], np.r_[0, np.arange(1, len(x) + 1) / len(Dr)], where="post", lw=2, color=C[i],
+                    label=f"{nm} ({Dr.n_fa.sum() / Dr.normal_hours.sum():.0f} FA/h)")
     axs[0].set_xscale("symlog", linthresh=1)
     axs[0].set_xlabel("Detection delay (s)")
-    axs[0].set_ylabel("Fraction of attacks detected")
-    axs[0].legend(fontsize=6.5, loc="lower right")
+    axs[0].set_ylabel("Attacks detected (Gaussian off)")
+    axs[0].set_ylim(0, 1)
+    axs[0].legend(fontsize=6.5, loc="upper left")
     pols = ["none", "block", "tiered", "tiered_hyst", "id_bucket", "gated_bucket"]
     pn = ["None", "Block", "Tiered", "Tiered+hyst.", "ID bucket", "Gated bucket"]
-    G = M.groupby("policy")[["normal_legit_served", "attack_legit_served", "attack_admitted"]].mean()
+    G = M.groupby(["policy", "gaussian"])[["normal_legit_served", "attack_legit_served"]].mean()
     x = np.arange(len(pols))
     w = 0.27
-    for j, (col, nm) in enumerate([("normal_legit_served", "Legit served, normal period"),
-                                   ("attack_legit_served", "Legit served, under attack"),
-                                   ("attack_admitted", "Attack requests admitted")]):
-        axs[1].bar(x + (j - 1) * w, [G.loc[p, col] * 100 for p in pols], w * 0.9, color=C[j], label=nm)
+    series = [(("Gaussian_Off", "attack_legit_served"), "Under flood, quiet system"),
+              (("Gaussian_On", "attack_legit_served"), "Under attack, busy system"),
+              (("Gaussian_On", "normal_legit_served"), "Benign surge, no attack")]
+    for j, ((g, col), nm) in enumerate(series):
+        axs[1].bar(x + (j - 1) * w, [G.loc[(p, g), col] * 100 for p in pols], w * 0.9, color=C[j], label=nm)
     axs[1].set_xticks(x, pn, rotation=20)
-    axs[1].set_ylabel("%")
-    axs[1].legend(fontsize=6.5, ncol=1, loc="upper right", bbox_to_anchor=(1.0, 1.32))
+    axs[1].set_ylabel("Legitimate requests served (%)")
+    axs[1].set_ylim(0, 105)
+    axs[1].legend(fontsize=6.5, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     save(fig, "sequential_mitigation")
 
 

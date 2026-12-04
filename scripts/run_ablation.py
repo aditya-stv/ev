@@ -29,7 +29,8 @@ from amtead.models import neural as N                                     # noqa
 from amtead.pipeline import prepare, run_method                           # noqa: E402
 from amtead.scoring import ConformalThreshold, fuse                       # noqa: E402
 
-FUSED = ["CAE", "DeepSVDD", "SeqAE"]
+FUSED = ["LOF", "SeqAE"]          # AMTEAD-v2: LOF + two-sided SeqAE
+TWO_SIDED = {"SeqAE"}
 
 
 def score_methods(P, methods, seed):
@@ -40,7 +41,7 @@ def score_methods(P, methods, seed):
         raw[m] = r
         out[m] = (r["cal"], r["test"])
     if all(c in raw for c in FUSED):
-        fc, ft, _ = fuse({c: raw[c]["cal"] for c in FUSED}, {c: raw[c]["test"] for c in FUSED})
+        fc, ft, _ = fuse({c: raw[c]["cal"] for c in FUSED}, {c: raw[c]["test"] for c in FUSED}, two_sided=TWO_SIDED)
         out["AMTEAD-v2"] = (fc, ft)
     rows = []
     for m, (c, t) in out.items():
@@ -88,7 +89,7 @@ def exp_groups(traces, seeds, methods):
 
 def exp_contamination(traces, seeds, methods):
     rows = []
-    sp = chrono_all(traces)
+    sp = blocked_all(traces)
     P0 = prepare(sp, "per_host")
     att = np.flatnonzero(sp["sup_train"].y == 1)
     for rate in (0.0, 0.01, 0.02, 0.05):
@@ -193,7 +194,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("exp", choices=list(EXPS))
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    ap.add_argument("--methods", nargs="+", default=["IsolationForest", "Mahalanobis", *FUSED])
+    ap.add_argument("--methods", nargs="+", default=["IsolationForest", *FUSED])
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
     traces, _ = load_traces()

@@ -22,8 +22,8 @@ import numpy as np
 warnings.filterwarnings("ignore")
 
 SIM_DIR = Path(__file__).resolve().parent
-CODE_DIR = SIM_DIR.parent / "code"
-if not (CODE_DIR / "advanced_features.py").exists():  # repo layout: model code at root
+CODE_DIR = SIM_DIR.parent / "legacy"
+if not (CODE_DIR / "advanced_features.py").exists():  # v1 model code lives in legacy/
     CODE_DIR = SIM_DIR.parent
 for p in (str(CODE_DIR), str(SIM_DIR)):
     if p not in sys.path:

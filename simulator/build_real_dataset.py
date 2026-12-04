@@ -7,10 +7,14 @@ split with random_state=42), scores it with the trained AMTEAD
 Deep SVDD + Contractive AE ensemble and stores everything the simulator
 needs. No metric in the package is hard-coded: all are computed here.
 
-Normalisation follows the paper's evaluation exactly: component scores are
-min-max normalised over the evaluated test batch before fusion
-(main_final_ensemble.py, step [8/8]). This reproduces the reported
-confusion matrix [[574, 20], [52, 542]] -> 93.94 % accuracy.
+PROTOCOL NOTE (rework v2). The v1 paper min-max normalised component scores over
+the evaluated *test batch*, which uses test-set statistics at inference time and
+cannot be done on a live stream. This builder now freezes the normalisation
+bounds on the validation split, exactly as a deployed model must. With frozen
+bounds the same model scores 88.38 % accuracy / 78.62 % TPR / 1.85 % FPR on this
+split (the paper's 93.94 % needs the test-batch bounds). The split itself is the
+v1 random window split, which shares samples between train and test windows;
+see AUDIT.md and the v2 evaluation for leakage-free numbers.
 """
 
 import sys
@@ -30,8 +34,8 @@ warnings.filterwarnings("ignore")
 
 SIM_DIR = Path(__file__).resolve().parent
 WORKSPACE_ROOT = SIM_DIR.parent
-CODE_DIR = WORKSPACE_ROOT / "code"
-if not (CODE_DIR / "advanced_features.py").exists():  # repo layout: model code at root
+CODE_DIR = WORKSPACE_ROOT / "legacy"
+if not (CODE_DIR / "advanced_features.py").exists():  # v1 model code lives in legacy/
     CODE_DIR = WORKSPACE_ROOT
 for p in (str(CODE_DIR), str(SIM_DIR)):
     if p not in sys.path:
@@ -108,14 +112,18 @@ def main():
              "val": len(X_val), "test": len(X_test)}
     print(f"  {split}")
 
-    print("[4/5] Scoring test split (batch normalisation as in paper evaluation)...")
+    print("[4/5] Scoring test split with bounds frozen on the validation split...")
+    X_val_scaled = scaler.transform(X_val)
+    sv_val, ca_val = svdd.decision_function(X_val_scaled), cae.decision_function(X_val_scaled)
     X_test_scaled = scaler.transform(X_test)
     svdd_raw = svdd.decision_function(X_test_scaled)
     cae_raw = cae.decision_function(X_test_scaled)
-    bounds = {"svdd_min": float(svdd_raw.min()), "svdd_max": float(svdd_raw.max()),
-              "cae_min": float(cae_raw.min()), "cae_max": float(cae_raw.max()),
+    bounds = {"svdd_min": float(sv_val.min()), "svdd_max": float(sv_val.max()),
+              "cae_min": float(ca_val.min()), "cae_max": float(ca_val.max()),
               "threshold": tau, "w_svdd": w_svdd, "w_cae": w_cae,
-              "normalisation": "min-max over evaluated test batch (paper Sec. V)"}
+              "normalisation": "min-max bounds frozen on the validation split (deployable)",
+              "protocol_note": "v1 model on the v1 random window split (train/test windows overlap). "
+                               "Bounds frozen on validation data. Leakage-free v2 results: see README."}
     svdd_n = core.normalise(svdd_raw, bounds["svdd_min"], bounds["svdd_max"])
     cae_n = core.normalise(cae_raw, bounds["cae_min"], bounds["cae_max"])
     ens = core.fuse(svdd_n, cae_n, w_svdd, w_cae)

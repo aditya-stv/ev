@@ -1,98 +1,146 @@
-# AMTEAD: Advanced Multi-Tier Ensemble for Anomaly Detection in EV Charging Infrastructure
+# AMTEAD-v2: hardware-counter DDoS detection for EV charging authentication, re-evaluated
 
-Unsupervised DDoS detection for electric-vehicle charging authentication, with a
-confidence-based 5-tier graduated mitigation policy. AMTEAD fuses a **Deep SVDD**
-and a **Contractive Autoencoder** over 48 statistical features extracted from
-hardware-performance-counter traces of the CICEV2023 dataset.
+This repository holds a leakage-free benchmark of label-free and semi-supervised detectors on the
+hardware-performance-counter (HPC) traces of CICEV2023, a calibrated reference detector
+(AMTEAD-v2), and a request-level replay of the real authentication logs for mitigation.
 
-**Live console:** https://adityastviitm-amtead.hf.space
+The paper is in `paper/main.tex` (compiled: `paper/main.pdf`). The audit that motivated the rework
+is `AUDIT.md`.
 
-> **Status (Dec 2026): results under revision.** An audit found that the headline numbers below
-> come from a single scenario, a random split of overlapping windows and test-batch score
-> normalisation. A leakage-free re-evaluation is in progress on branch `rework-v2`; see
-> `AUDIT.md`. Treat the table below as a legacy result.
+> **About the v1 numbers.** The first version reported 93.94 % accuracy. That figure came from one of
+> 32 scenario folders, from random splits of windows that overlap by up to 80 %, and from scores
+> min–max normalised over the test batch. With those fixed, the v1 model reaches an AUROC of 0.83 at
+> 19.8 % FPR over all scenarios. The v1 code, models and paper are kept unchanged in `legacy/` so
+> they can be reproduced.
 
-## Results (CICEV2023 test split, n = 1,188)
+## Results
 
-| Metric | Value |
-|---|---|
-| Accuracy | 93.94% |
-| Attack detection rate (TPR) | 91.25% |
-| Normal traffic preserved (TNR) | 96.63% |
-| Precision | 96.44% |
-| F1-score | 93.77% |
-| False positive rate | 3.37% |
-| ROC-AUC | 0.991 |
-| Confusion matrix (TN / FP / FN / TP) | 574 / 20 / 52 / 542 |
-| End-to-end latency per window | ~10–40 ms (budget < 100 ms) |
+All results use sample-disjoint windows, 112 traces (4 duplicated, contradictorily labelled traces
+removed) and 3 seeds. Fold protocols are averaged over folds first.
 
-Mitigation tiers (confidence `conf = 1 − 0.8^(s_ens/τ)`):
+AUROC by protocol:
 
-| Tier | Confidence | Action | Normal | Attack |
-|---|---|---|---|---|
-| ALLOW | < 0.20 | pass unchanged | 574 | 52 |
-| MONITOR | 0.20–0.40 | log, allow | 19 | 278 |
-| THROTTLE_25 | 0.40–0.60 | rate limit to 75% | 1 | 145 |
-| THROTTLE_75 | 0.60–0.80 | rate limit to 25% | 0 | 69 |
-| BLOCK | > 0.80 | drop | 0 | 50 |
+| Method | Blocked | LOATO (unseen attack type) | Gaussian hold-out | LOHO (new host) | Chrono. |
+|---|---|---|---|---|---|
+| Isolation Forest | 0.874 | **0.857** | 0.713 | **0.749** | **0.644** |
+| LOF | **0.928** | 0.846 | **0.871** | 0.662 | 0.525 |
+| v1 architecture (CAE + Deep SVDD) | 0.856 | 0.819 | 0.795 | 0.616 | 0.530 |
+| **AMTEAD-v2** (LOF + two-sided SeqAE) | 0.910 | 0.837 | 0.833 | 0.661 | 0.566 |
+| Deep SAD, 200 labelled windows | 0.978 | 0.952 | 0.884 | 0.736 | 0.776 |
+| AMTEAD-v2-SAD, 200 labelled windows | 0.980 | 0.944 | 0.886 | 0.731 | 0.736 |
+| XGBoost (supervised upper bound) | 0.999 | 0.992 | 0.919 | 0.793 | 0.975 |
 
-## Pipeline
+Bold marks the best label-free AUROC among these rows. Table II of the paper has all 17 detectors.
 
-```
-HPC window (25 samples × [cycles, instructions, branches])
-  → 48 features (7 categories, last 20 samples)
-  → StandardScaler
-  → Deep SVDD  (48→64→32→16)  ‖φ(x) − c‖²   ─┐
-  → Contractive AE (48→128→64→16→…→48) ‖x − x̂‖² ─┴→ s_ens = 0.2·s̃_SVDD + 0.8·s̃_CAE
-  → threshold τ = 0.004248 → confidence → 5-tier mitigation
-```
+**What the results show:**
 
-Training uses only normal traffic (970 sequences); the validation split tunes the
-fusion weights and threshold.
+- **No label-free detector dominates.** Deep one-class models do not beat classical ones, and the
+  corrected v1 architecture is below the best classical detector on every protocol.
+- **The operating point holds only in known regimes.** Per-host split-conformal thresholds target
+  α = 1 %. AMTEAD-v2 reaches 0.64 % FPR in the blocked protocol (38 false alarms per hour per host,
+  TPR 0.437). The FPR rises to:
+  - 4.2 % on unseen attack types;
+  - 12.9 % under benign traffic surges;
+  - 9.4 % on new hosts.
+- **The traces have two traps:**
+  - an end-of-run load phase, where normal runs end at 1.5–2.5× the cycles of the rest of the run;
+  - inverted anomalies on the saturated grid server, where one-sided reconstruction scores reach an
+    AUROC of about 0.09.
+- **Density scores are fragile.** With 5 % attack windows mixed into the training data, LOF drops
+  from 0.928 to 0.442. Isolation Forest is unaffected.
+- **Request timing is a stronger signal.** An Isolation Forest on 25 authentication inter-arrival
+  times reaches 0.968 on unseen attack types.
+- **Host-level alerts cannot protect sessions.** Attack requests reuse the same 53 charger IDs as
+  legitimate ones. In the replay of the real logs, no detector-driven policy serves more than
+  17.5 % of legitimate requests during a flood on a quiet system.
 
-## Repository layout
+`results/SUMMARY.md` has every table in Markdown. The raw results are the JSON files in `results/`.
+
+## Layout
 
 | Path | Contents |
 |---|---|
-| `main_final_ensemble.py` | Training + evaluation (downloads CICEV2023 via kagglehub) |
-| `advanced_features.py`, `deep_svdd_advanced.py`, `contractive_ae.py` | Feature extractor and models |
-| `amtead_production.py`, `test_production.py` | Production inference wrapper |
-| `models_best/` | Trained ensemble used by the paper and simulator |
-| `simulator/` | Real-time web console (FastAPI + WebSocket) running the trained model live |
-| `latex/` | IEEE paper source, figures and compiled `main.pdf` |
-| `new_visualization/` | Result figures |
-| `PROJECT_OVERVIEW.md`, `PROJECT_SUMMARY.md`, `VISUAL_GUIDE.md` | Extended documentation |
+| `amtead/data/` | CICEV2023 loader (deduplication), windowing, the five split protocols |
+| `amtead/features/v2.py` | 46 window features in 6 groups; `ContextScaler` (pooled / per host type / per host) |
+| `amtead/models/` | Classical baselines, CAE (Hutchinson penalty), Deep SVDD, Deep SAD, SeqAE |
+| `amtead/scoring.py` | Robust score fusion, split-conformal and EVT thresholds |
+| `amtead/sequential.py` | k-of-n and CUSUM decision rules |
+| `amtead/mitigation.py` | Request-level replay of the authentication logs through admission policies |
+| `amtead/inference.py` | `Detector`: fit, score, streaming step, save and load (no pickles), latency benchmark |
+| `amtead_production.py` | Command-line scorer (`score`, `replay`) on top of `Detector` |
+| `scripts/` | Benchmark, ablations, sequential and mitigation study, tables, figures, training |
+| `models_v2/` | Released AMTEAD-v2 detector (`config.json`, LOF reference set, SeqAE weights) |
+| `results/` | Benchmark JSON, ablations, `sequential.json`, `SUMMARY.md` (per-window scores are git-ignored) |
+| `paper/` | New paper source, generated tables (`tables/`, including `numbers.tex`) and figures |
+| `tests/` | Leakage, split, scoring and inference tests |
+| `legacy/` | v1 code, models (`models_best/`), paper (`latex/`) and figures, unchanged |
+| `simulator/` | Web console for the **v1** model (legacy; see below) |
 
-## Run the simulator locally
+`PROJECT_OVERVIEW.md`, `PROJECT_SUMMARY.md` and `VISUAL_GUIDE.md` describe the v1 system.
+
+## Reproduce
+
+```bash
+pip install -r requirements.txt pytest
+pytest -q                                   # data-leakage, split, scoring and inference tests
+
+python scripts/run_benchmark.py --protocols blocked_all loato
+python scripts/run_benchmark.py --protocols gaussian_holdout loho chrono_all --out results/part2
+python scripts/run_sequential.py            # CUSUM / k-of-n and the log replay
+for e in context groups contamination onboarding timediff hutchinson; do
+  python scripts/run_ablation.py $e
+done
+python scripts/make_tables.py               # paper/tables/*.tex, numbers.tex, results/SUMMARY.md
+python scripts/make_figures.py
+python scripts/check_paper_numbers.py       # every \res{} number in the paper exists
+cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main
+```
+
+The dataset is downloaded on first use through `kagglehub` (Kaggle mirror
+`agungpambudi/secure-intrusion-detection-ddos-attacks-profiling`). The full benchmark takes a
+few hours on a laptop CPU.
+
+Paper numbers are never typed by hand. `make_tables.py` writes them to `paper/tables/numbers.tex`
+as `\res{key}` macros, and `check_paper_numbers.py` fails if the paper uses a key that does not
+exist.
+
+## Use the detector
+
+```bash
+python scripts/train_detector.py --out models_v2      # retrain (writes a report.json)
+python amtead_production.py score samples.csv          # columns host,cycles,instructions,branch
+python amtead_production.py replay --trace 0          # stream one CICEV2023 trace with alarms
+```
+
+```python
+from amtead.inference import Detector
+det = Detector.load("models_v2")
+z = det.score(W, hosts)            # W: (n, 25, 3) raw cycles/instructions/branch windows
+d = det.step(W[0], "GS_1")         # streaming: score, threshold, CUSUM, tier, alarm
+```
+
+Scoring one window takes about 5 ms (p99 15 ms) on a laptop CPU, and 0.12 ms per window in batches.
+Reloading reproduces the benchmark scores exactly.
+
+## Legacy simulator (v1)
+
+`simulator/` runs the **v1** model from `legacy/models_best/` with a banner that marks it as legacy.
+`simulator/build_real_dataset.py` now fixes the score bounds on the validation split. With those
+bounds the v1 model reaches 88.38 % accuracy, 78.62 % TPR and 1.85 % FPR on its original
+single-folder split.
 
 ```bash
 pip install -r requirements.txt -r simulator/requirements.txt
-cd simulator
-python server.py            # open http://localhost:8000
+cd simulator && python server.py            # http://localhost:8000
 ```
 
-On Windows you can double-click `simulator/run_simulator.bat`.
-
-The console streams authentic CICEV2023 test windows through the full pipeline,
-enforces the mitigation tiers, and shows the session confusion matrix next to the
-full-test-set benchmark. **Evaluate full split** reproduces the table above.
-
-Useful scripts in `simulator/`:
-
-- `build_real_dataset.py` — rebuilds `data/cicev_test_package.pkl` from the raw dataset (exact paper split)
-- `make_paper_figures.py` — regenerates the ROC and mitigation figures in `latex/figures/`
-- `make_deploy_bundle.py` — assembles a self-contained bundle for Hugging Face Spaces / Docker
-
-## Retrain
-
-```bash
-python main_final_ensemble.py   # writes models/ ; copy to models_best/ to use it in the simulator
-```
+The hosted console at https://adityastviitm-amtead.hf.space still serves the v1 bundle.
 
 ## Dataset
 
-CICEV2023 — Canadian Institute for Cybersecurity, EV charging authentication DDoS
-profiling dataset (Kaggle mirror: `agungpambudi/secure-intrusion-detection-ddos-attacks-profiling`).
+CICEV2023: Y. Kim, S. Hakak and A. Ghorbani, "DDoS Attack Dataset (CICEV2023) against EV
+Authentication in Charging Infrastructure", PST 2023. Dataset page:
+https://www.unb.ca/cic/datasets/cicev2023.html
 
 ## Authors
 

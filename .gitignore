@@ -14,3 +14,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 results/scores/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+results/dev/scores/
+results/part2/scores/

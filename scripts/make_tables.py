@@ -38,8 +38,7 @@ def md_table(df, index=True):
     out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     for _, r in d.iterrows():
         out.append("| " + " | ".join("" if (isinstance(v, float) and np.isnan(v)) else str(v) for v in r.values) + " |")
-    return "
-".join(out)
+    return "\n".join(out)
 
 
 def tex_escape(s):
@@ -77,7 +76,7 @@ def main_table(df, metric, fname, caption, label):
         if len(sub):
             best[p] = sub["mean"].max()
     lines = ["\\begin{table*}[t]", "\\centering", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
-             "\\small", "\\begin{tabular}{ll" + "c" * len(protos) + "}", "\\toprule",
+             "\\small", "\\resizebox{\\textwidth}{!}{%", "\\begin{tabular}{ll" + "c" * len(protos) + "}", "\\toprule",
              "Family & Method & " + " & ".join(PROTO_TEX[p] for p in protos) + " \\\\", "\\midrule"]
     last = None
     for m in methods:
@@ -94,7 +93,7 @@ def main_table(df, metric, fname, caption, label):
             cells.append(fmt(mu, sd, bold=(p in best and abs(mu - best[p]) < 1e-9)))
         lines.append(f"{g if g != last else ''} & {tex_escape(m)} & " + " & ".join(cells) + " \\\\")
         last = g
-    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
+    lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table*}"]
     with open(os.path.join(TAB, fname), "w") as f:
         f.write("\n".join(lines) + "\n")
     return A
@@ -116,7 +115,7 @@ def operating_table(df):
              "\\caption{Label-free operating point: per-host split-conformal threshold at $\\alpha=1\\%$ "
              "fitted on held-out normal calibration windows. Achieved FPR should be close to 1\\,\\%. "
              "FA/h: false alarms per hour of normal operation per host (one decision per window).}",
-             "\\label{tab:operating}", "\\small", "\\begin{tabular}{llccc}", "\\toprule",
+             "\\label{tab:operating}", "\\small", "\\resizebox{\\columnwidth}{!}{%", "\\begin{tabular}{llccc}", "\\toprule",
              "Protocol & Method & TPR & FPR & FA/h \\\\", "\\midrule"]
     last = None
     for _, r in T.iterrows():
@@ -125,7 +124,7 @@ def operating_table(df):
         lines.append(f"{PROTO_TEX[r.protocol] if r.protocol != last else ''} & {tex_escape(r.method)} & "
                      f"{r.op_tpr:.3f} & {100 * r.op_fpr:.2f}\\,\\% & {r.op_fa_per_hour:.0f} \\\\")
         last = r.protocol
-    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
+    lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
     with open(os.path.join(TAB, "operating.tex"), "w") as f:
         f.write("\n".join(lines) + "\n")
     return T
@@ -139,13 +138,11 @@ def ablation_tables():
         if not rows:
             continue
         D = pd.DataFrame(rows)
+        if "method" not in D.columns:
+            D["method"] = "CAE"
         idx = [c for c in ("protocol", key, "method") if c in D.columns]
-        if "protocol" in D.columns:
-            G = D.groupby(["protocol", key, "method", "seed"])["auroc"].mean().reset_index() \
-                 .groupby(["protocol", key, "method"])["auroc"].agg(["mean", "std"]).reset_index()
-        else:
-            G = D.groupby([key, "method", "seed"])["auroc"].mean().reset_index() \
-                 .groupby([key, "method"])["auroc"].agg(["mean", "std"]).reset_index()
+        G = D.groupby(idx + ["seed"])["auroc"].mean().reset_index() \
+             .groupby(idx)["auroc"].agg(["mean", "std"]).reset_index()
         out[name] = G
         piv_index = [c for c in ("protocol", "method") if c in G.columns]
         P = G.pivot_table(index=piv_index, columns=key, values="mean")
@@ -173,9 +170,10 @@ def sequential_tables():
     if not S:
         return None, None
     D, M = pd.DataFrame(S["detection"]), pd.DataFrame(S["mitigation"])
-    Dg = D.groupby(["rule", "gaussian"]).agg(fa_per_hour=("fa_per_hour", "mean"), det_rate=("detected", "mean"),
-                                             median_delay_s=("delay_s", "median"),
+    Dg = D.groupby(["rule", "gaussian"]).agg(n_fa=("n_fa", "sum"), hours=("normal_hours", "sum"),
+                                             det_rate=("detected", "mean"), median_delay_s=("delay_s", "median"),
                                              recall=("attack_window_recall", "mean")).reset_index()
+    Dg["fa_per_hour"] = Dg.n_fa / Dg.hours      # pooled over all normal segments
     lines = ["\\begin{tabular}{llcccc}", "\\toprule",
              "Rule & Scenario & FA/h & Detected & Median delay (s) & Window recall \\\\", "\\midrule"]
     for _, r in Dg.iterrows():
@@ -217,11 +215,35 @@ def dataset_table():
     return G, rep
 
 
+ALIAS = {"AMTEAD-v2": "v2", "AMTEAD-v2-SAD (semi-sup.)": "sad", "v1-architecture (CAE+DeepSVDD)": "vone",
+         "IsolationForest": "iforest", "LOF": "lof", "XGBoost (sup.)": "xgb", "RandomForest (sup.)": "rf",
+         "CAE": "cae", "SeqAE": "seqae", "DeepSVDD": "svdd", "DeepSAD": "deepsad", "Mahalanobis": "maha",
+         "CAE+DeepSVDD+SeqAE": "neural3", "OC-SVM": "ocsvm", "ECOD": "ecod", "PCA-recon": "pca", "SumSqZ": "sumsqz"}
+PALIAS = {"blocked_all": "blocked", "loato": "loato", "gaussian_holdout": "gauss", "loho": "loho",
+          "chrono_all": "chrono"}
+NUM = {}
+
+
+def num(key, val, fmt="{:.3f}"):
+    NUM[key] = fmt.format(val) if not isinstance(val, str) else val
+
+
+def write_numbers():
+    lines = ["% generated by scripts/make_tables.py -- do not edit",
+             r"\providecommand{\res}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{??#1}\fi}"]
+    for k, v in sorted(NUM.items()):
+        lines.append(r"\expandafter\def\csname res@" + k + r"\endcsname{" + v + "}")
+    with open(os.path.join(TAB, "numbers.tex"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     md = ["# Results summary (generated by scripts/make_tables.py)", ""]
     G, rep = dataset_table()
     md += [f"Traces kept: {int(G.traces.sum())}; excluded duplicates: {len(rep['excluded'])}", ""]
-    rows = load("benchmark_per_host.json")
+    num("ntraces", str(int(G.traces.sum())))
+    num("nexcluded", str(len(rep["excluded"])))
+    rows = (load("benchmark_per_host.json") or []) + (load(os.path.join("part2", "benchmark_per_host.json")) or [])
     if rows:
         df = pd.DataFrame(rows)
         A = main_table(df, "auroc", "main_auroc.tex",
@@ -231,16 +253,59 @@ def main():
                    "threshold-free comparison of the low-FPR region).", "tab:tpr1")
         main_table(df, "auprc", "main_auprc.tex", "AUPRC.", "tab:auprc")
         T = operating_table(df)
+        for _, r in A.iterrows():
+            if r.method in ALIAS and r.protocol in PALIAS:
+                num(f"auc@{PALIAS[r.protocol]}@{ALIAS[r.method]}", r["mean"])
+                num(f"aucsd@{PALIAS[r.protocol]}@{ALIAS[r.method]}", 0.0 if np.isnan(r["std"]) else r["std"])
+        for _, r in T.iterrows():
+            if r.method in ALIAS:
+                k = f"{PALIAS[r.protocol]}@{ALIAS[r.method]}"
+                num(f"optpr@{k}", r.op_tpr)
+                num(f"opfpr@{k}", 100 * r.op_fpr, "{:.2f}")
+                num(f"opfah@{k}", r.op_fa_per_hour, "{:.0f}")
+        # loato per fold for v2 and xgb
+        F = df[df.protocol == "loato"].groupby(["fold", "method"])["auroc"].mean()
+        for (fold, m), v in F.items():
+            if m in ALIAS:
+                num(f"aucfold@{fold.replace('_', '')}@{ALIAS[m]}", v)
         P = A.pivot_table(index="method", columns="protocol", values="mean")
         P = P.reindex([m for m in METHOD_ORDER if m in P.index])[[p for p in PROTO_ORDER if p in P.columns]]
         md += ["## AUROC", "", md_table(P.round(3)), "", "## Operating point (alpha = 1 %)", "",
                md_table(T.round(4), index=False), ""]
     for name, G in ablation_tables().items():
         md += [f"## Ablation: {name}", "", md_table(G.round(3), index=False), ""]
+        key = {"context": "context", "groups": "variant", "hutchinson": "lam", "contamination": "contamination",
+               "onboarding": "context"}.get(name)
+        for _, r in G.iterrows():
+            parts = [name]
+            if "protocol" in G.columns:
+                parts.append(PALIAS.get(r.protocol, str(r.protocol)))
+            if key:
+                parts.append(str(r[key]).replace("_", "").replace("+", "").replace("-", "minus"))
+            if "method" in G.columns:
+                parts.append(ALIAS.get(r.method, str(r.method).replace(" ", "")))
+            num("abl@" + "@".join(parts), r["mean"])
+    ob = load("ablation_onboarding.json")
+    if ob:
+        O = pd.DataFrame(ob)
+        O["kind"] = np.where(O.held_out_host == "GS_1", "gs", "cs")
+        for (ctx, kind, m), v in O.groupby(["context", "kind", "method"]).auroc.mean().items():
+            num(f"onb@{ctx.replace('_', '')}@{kind}@{ALIAS.get(m, m)}", v)
     Dg, Mg = sequential_tables()
     if Dg is not None:
+        for _, r in Dg.iterrows():
+            k = f"{r.rule.replace('_', '')}@{r.gaussian.split('_')[1].lower()}"
+            num(f"seqfa@{k}", r.fa_per_hour, "{:.1f}")
+            num(f"seqdet@{k}", 100 * r.det_rate, "{:.0f}")
+            num(f"seqdelay@{k}", r.median_delay_s, "{:.1f}")
+        for _, r in Mg.iterrows():
+            k = f"{r.policy.replace('_', '')}@{r.gaussian.split('_')[1].lower()}"
+            num(f"mitn@{k}", 100 * r.normal_legit_served, "{:.1f}")
+            num(f"mita@{k}", 100 * r.attack_legit_served, "{:.1f}")
+            num(f"mitadm@{k}", 100 * r.attack_admitted, "{:.1f}")
         md += ["## Sequential detection (zero-day)", "", md_table(Dg.round(3), index=False), "",
                "## Mitigation replay", "", md_table(Mg.round(3), index=False), ""]
+    write_numbers()
     with open(os.path.join(RES, "SUMMARY.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
     print("\n".join(md))

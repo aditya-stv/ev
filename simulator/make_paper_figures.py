@@ -17,8 +17,8 @@ from sklearn.metrics import roc_curve
 import amtead_core as core
 
 SIM_DIR = Path(__file__).resolve().parent
-CODE_DIR = SIM_DIR.parent / "code"
-if not (CODE_DIR / "advanced_features.py").exists():  # repo layout: model code at root
+CODE_DIR = SIM_DIR.parent / "legacy"
+if not (CODE_DIR / "advanced_features.py").exists():  # v1 model code lives in legacy/
     CODE_DIR = SIM_DIR.parent
 FIG_DIR = CODE_DIR / "latex" / "figures"
 

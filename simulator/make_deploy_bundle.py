@@ -16,8 +16,8 @@ from pathlib import Path
 SIM = Path(__file__).resolve().parent
 ROOT = SIM.parent
 OUT = ROOT / "amtead-webapp"
-CODE_DIR = ROOT / "code"
-if not (CODE_DIR / "advanced_features.py").exists():  # repo layout: model code at root
+CODE_DIR = ROOT / "legacy"
+if not (CODE_DIR / "advanced_features.py").exists():  # v1 model code lives in legacy/
     CODE_DIR = ROOT
 
 SIM_FILES = ["server.py", "engine.py", "data_manager.py", "amtead_core.py", "data/cicev_test_package.pkl"]
@@ -150,7 +150,7 @@ def main():
         shutil.copy2(SIM / rel, dst)
     shutil.copytree(SIM / "static", OUT / "simulator" / "static")
     for rel in CODE_FILES:
-        dst = OUT / "code" / rel
+        dst = OUT / "legacy" / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(CODE_DIR / rel, dst)
     (OUT / "requirements.txt").write_text(REQUIREMENTS)

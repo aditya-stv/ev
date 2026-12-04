@@ -49,6 +49,20 @@ def raw_root():
     raise FileNotFoundError("Raw_Data not found near " + DEFAULT_ROOT)
 
 
+def provision(req, target=0.99, max_wait=2.0):
+    """Smallest service rate that serves ``target`` of the normal run's legitimate requests."""
+    tl = MIT.Timeline(np.array([0.0]), np.array([0]), np.array([False]))
+    lo, hi = 0.1, 5000.0
+    for _ in range(30):
+        mid = (lo * hi) ** 0.5
+        served, _, _ = MIT.simulate(req, tl, "none", mid, max_wait=max_wait)
+        if served.mean() >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
 def per_trace(npz, part, scores, thr):
     tr, st, rate = npz[f"{part}_trace"], npz[f"{part}_start"], npz[f"{part}_rate"]
     out = {}
@@ -65,7 +79,8 @@ def main():
     ap.add_argument("--scores", default="results/scores")
     ap.add_argument("--target_fa", type=float, default=1.0, help="CUSUM calibration: alarms/hour")
     ap.add_argument("--k_of_n", type=int, nargs=2, default=[3, 5])
-    ap.add_argument("--headroom", type=float, default=1.25)
+    ap.add_argument("--headroom", type=float, default=1.25,
+                    help="server capacity = headroom x the rate needed to serve 99%% of normal legitimate traffic")
     ap.add_argument("--out", default="results/sequential.json")
     args = ap.parse_args()
 
@@ -106,7 +121,7 @@ def main():
                 hours = n0 * spw_n / 3600
                 idx = np.flatnonzero(al[n0:])
                 det_rows.append({"held_out": a, "config": config, "host": host, "gaussian": tn.gaussian,
-                                 "rule": rule, "fa_per_hour": fa / hours, "normal_hours": hours,
+                                 "rule": rule, "fa_per_hour": fa / hours, "normal_hours": hours, "n_fa": fa,
                                  "detected": bool(len(idx)),
                                  "delay_s": float(idx[0] * spw_a) if len(idx) else None,
                                  "attack_window_recall": float(al[n0:].mean()), "h": h})
@@ -128,9 +143,7 @@ def main():
             times = np.concatenate([tn_s, ta_s])
             tier = MIT.tiers_from_exceed(z > 0)
             alarm = cusum(z, k) > h
-            legit_rate_attack_run = (~ra.attack).sum() / max(ra.duration - ra.t.min(), 1e-9)
-            legit_rate_normal_run = len(rn.t) / max(rn.duration, 1e-9)
-            C = args.headroom * max(legit_rate_attack_run, legit_rate_normal_run)
+            C = args.headroom * provision(rn)
             for pol in ("none", "block", "tiered", "tiered_hyst", "id_bucket", "gated_bucket"):
                 tl = MIT.Timeline(times, MIT.hysteresis(times, tier) if pol == "tiered_hyst" else tier, alarm)
                 served, delay, _ = MIT.simulate(req, tl, pol, C)
@@ -151,9 +164,11 @@ def main():
     import pandas as pd
     D = pd.DataFrame(det_rows)
     print("\nDetection (zero-day, spliced normal->attack):")
-    print(D.groupby(["rule", "gaussian"]).agg(fa_per_hour=("fa_per_hour", "mean"), det_rate=("detected", "mean"),
-                                              median_delay_s=("delay_s", "median"),
-                                              recall=("attack_window_recall", "mean")).round(3).to_string())
+    G = D.groupby(["rule", "gaussian"]).agg(n_fa=("n_fa", "sum"), hours=("normal_hours", "sum"),
+                                            det_rate=("detected", "mean"), median_delay_s=("delay_s", "median"),
+                                            recall=("attack_window_recall", "mean"))
+    G["fa_per_hour_pooled"] = G.n_fa / G.hours
+    print(G.round(3).to_string())
     M = pd.DataFrame(mit_rows)
     print("\nMitigation (request replay):")
     print(M.groupby(["policy", "gaussian"])[["normal_legit_served", "attack_legit_served", "attack_admitted",

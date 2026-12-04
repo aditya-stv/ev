@@ -1,0 +1,236 @@
+112 traces; excluded 4 conflicting
+gaussian_holdout on           s0 SumSqZ               auc=0.725 tpr@1%=0.049 opTPR=0.113 opFPR=0.0559 (0s)
+gaussian_holdout on           s0 Mahalanobis          auc=0.798 tpr@1%=0.038 opTPR=0.222 opFPR=0.0414 (0s)
+gaussian_holdout on           s0 PCA-recon            auc=0.742 tpr@1%=0.019 opTPR=0.160 opFPR=0.0418 (0s)
+gaussian_holdout on           s0 IsolationForest      auc=0.728 tpr@1%=0.071 opTPR=0.226 opFPR=0.0890 (1s)
+gaussian_holdout on           s0 ECOD                 auc=0.669 tpr@1%=0.018 opTPR=0.049 opFPR=0.0229 (12s)
+gaussian_holdout on           s0 OC-SVM               auc=0.811 tpr@1%=0.039 opTPR=0.460 opFPR=0.0871 (1s)
+gaussian_holdout on           s0 LOF                  auc=0.871 tpr@1%=0.142 opTPR=0.692 opFPR=0.1923 (6s)
+gaussian_holdout on           s0 CAE                  auc=0.773 tpr@1%=0.057 opTPR=0.562 opFPR=0.1513 (38s)
+gaussian_holdout on           s0 DeepSVDD             auc=0.721 tpr@1%=0.086 opTPR=0.292 opFPR=0.0559 (11s)
+gaussian_holdout on           s0 SeqAE                auc=0.525 tpr@1%=0.008 opTPR=0.017 opFPR=0.0461 (39s)
+gaussian_holdout on           s0 DeepSAD              auc=0.882 tpr@1%=0.359 opTPR=0.889 opFPR=0.3928 (12s)
+gaussian_holdout on           s0 RandomForest (sup.)  auc=0.924 tpr@1%=0.321 opTPR=0.992 opFPR=0.5532 (7s)
+gaussian_holdout on           s0 XGBoost (sup.)       auc=0.920 tpr@1%=0.294 opTPR=0.989 opFPR=0.6206 (2s)
+gaussian_holdout on           s0 AMTEAD-v2            auc=0.837 tpr@1%=0.042 opTPR=0.611 opFPR=0.1363
+gaussian_holdout on           s0 AMTEAD-v2-SAD (semi-sup.) auc=0.884 tpr@1%=0.341 opTPR=0.887 opFPR=0.4054
+gaussian_holdout on           s0 v1-architecture (CAE+DeepSVDD) auc=0.784 tpr@1%=0.059 opTPR=0.525 opFPR=0.0993
+gaussian_holdout on           s0 CAE+DeepSVDD+SeqAE   auc=0.751 tpr@1%=0.059 opTPR=0.500 opFPR=0.1036
+gaussian_holdout on           s1 IsolationForest      auc=0.706 tpr@1%=0.073 opTPR=0.171 opFPR=0.0863 (1s)
+gaussian_holdout on           s1 CAE                  auc=0.754 tpr@1%=0.036 opTPR=0.338 opFPR=0.0587 (26s)
+gaussian_holdout on           s1 DeepSVDD             auc=0.737 tpr@1%=0.080 opTPR=0.316 opFPR=0.0433 (8s)
+gaussian_holdout on           s1 SeqAE                auc=0.504 tpr@1%=0.004 opTPR=0.016 opFPR=0.0481 (22s)
+gaussian_holdout on           s1 DeepSAD              auc=0.884 tpr@1%=0.368 opTPR=0.857 opFPR=0.2790 (13s)
+gaussian_holdout on           s1 RandomForest (sup.)  auc=0.926 tpr@1%=0.415 opTPR=0.990 opFPR=0.5520 (7s)
+gaussian_holdout on           s1 XGBoost (sup.)       auc=0.918 tpr@1%=0.272 opTPR=0.987 opFPR=0.6284 (2s)
+gaussian_holdout on           s1 AMTEAD-v2            auc=0.832 tpr@1%=0.024 opTPR=0.602 opFPR=0.1253
+gaussian_holdout on           s1 AMTEAD-v2-SAD (semi-sup.) auc=0.888 tpr@1%=0.377 opTPR=0.875 opFPR=0.3105
+gaussian_holdout on           s1 v1-architecture (CAE+DeepSVDD) auc=0.800 tpr@1%=0.050 opTPR=0.446 opFPR=0.0721
+gaussian_holdout on           s1 CAE+DeepSVDD+SeqAE   auc=0.763 tpr@1%=0.043 opTPR=0.446 opFPR=0.0784
+gaussian_holdout on           s2 IsolationForest      auc=0.706 tpr@1%=0.063 opTPR=0.163 opFPR=0.0906 (1s)
+gaussian_holdout on           s2 CAE                  auc=0.798 tpr@1%=0.105 opTPR=0.563 opFPR=0.1284 (33s)
+gaussian_holdout on           s2 DeepSVDD             auc=0.702 tpr@1%=0.104 opTPR=0.303 opFPR=0.0599 (18s)
+gaussian_holdout on           s2 SeqAE                auc=0.503 tpr@1%=0.005 opTPR=0.019 opFPR=0.0563 (40s)
+gaussian_holdout on           s2 DeepSAD              auc=0.886 tpr@1%=0.356 opTPR=0.863 opFPR=0.3495 (12s)
+gaussian_holdout on           s2 RandomForest (sup.)  auc=0.927 tpr@1%=0.429 opTPR=0.993 opFPR=0.5552 (7s)
+gaussian_holdout on           s2 XGBoost (sup.)       auc=0.919 tpr@1%=0.245 opTPR=0.989 opFPR=0.6257 (2s)
+gaussian_holdout on           s2 AMTEAD-v2            auc=0.831 tpr@1%=0.019 opTPR=0.603 opFPR=0.1265
+gaussian_holdout on           s2 AMTEAD-v2-SAD (semi-sup.) auc=0.888 tpr@1%=0.353 opTPR=0.879 opFPR=0.3771
+gaussian_holdout on           s2 v1-architecture (CAE+DeepSVDD) auc=0.801 tpr@1%=0.128 opTPR=0.522 opFPR=0.1123
+gaussian_holdout on           s2 CAE+DeepSVDD+SeqAE   auc=0.771 tpr@1%=0.112 opTPR=0.545 opFPR=0.1225
+chrono_all       all          s0 SumSqZ               auc=0.591 tpr@1%=0.304 opTPR=0.432 opFPR=0.2759 (0s)
+chrono_all       all          s0 Mahalanobis          auc=0.551 tpr@1%=0.237 opTPR=0.416 opFPR=0.2554 (0s)
+chrono_all       all          s0 PCA-recon            auc=0.598 tpr@1%=0.254 opTPR=0.428 opFPR=0.1898 (0s)
+chrono_all       all          s0 IsolationForest      auc=0.646 tpr@1%=0.320 opTPR=0.420 opFPR=0.1828 (2s)
+chrono_all       all          s0 ECOD                 auc=0.519 tpr@1%=0.005 opTPR=0.049 opFPR=0.0414 (2s)
+chrono_all       all          s0 OC-SVM               auc=0.489 tpr@1%=0.254 opTPR=0.359 opFPR=0.3241 (1s)
+chrono_all       all          s0 LOF                  auc=0.525 tpr@1%=0.213 opTPR=0.337 opFPR=0.3530 (1s)
+chrono_all       all          s0 CAE                  auc=0.523 tpr@1%=0.242 opTPR=0.328 opFPR=0.3036 (30s)
+chrono_all       all          s0 DeepSVDD             auc=0.506 tpr@1%=0.159 opTPR=0.308 opFPR=0.2702 (13s)
+chrono_all       all          s0 SeqAE                auc=0.708 tpr@1%=0.086 opTPR=0.264 opFPR=0.0858 (22s)
+chrono_all       all          s0 DeepSAD              auc=0.781 tpr@1%=0.243 opTPR=0.540 opFPR=0.2817 (34s)
+chrono_all       all          s0 RandomForest (sup.)  auc=0.979 tpr@1%=0.901 opTPR=0.917 opFPR=0.0973 (11s)
+chrono_all       all          s0 XGBoost (sup.)       auc=0.974 tpr@1%=0.849 opTPR=0.875 opFPR=0.1115 (3s)
+chrono_all       all          s0 AMTEAD-v2            auc=0.557 tpr@1%=0.226 opTPR=0.332 opFPR=0.2689
+chrono_all       all          s0 AMTEAD-v2-SAD (semi-sup.) auc=0.736 tpr@1%=0.241 opTPR=0.508 opFPR=0.3016
+chrono_all       all          s0 v1-architecture (CAE+DeepSVDD) auc=0.518 tpr@1%=0.222 opTPR=0.320 opFPR=0.3100
+chrono_all       all          s0 CAE+DeepSVDD+SeqAE   auc=0.543 tpr@1%=0.224 opTPR=0.316 opFPR=0.2920
+chrono_all       all          s1 IsolationForest      auc=0.654 tpr@1%=0.314 opTPR=0.408 opFPR=0.1500 (1s)
+chrono_all       all          s1 CAE                  auc=0.516 tpr@1%=0.231 opTPR=0.350 opFPR=0.3248 (58s)
+chrono_all       all          s1 DeepSVDD             auc=0.546 tpr@1%=0.168 opTPR=0.306 opFPR=0.2506 (11s)
+chrono_all       all          s1 SeqAE                auc=0.713 tpr@1%=0.059 opTPR=0.267 opFPR=0.0970 (72s)
+chrono_all       all          s1 DeepSAD              auc=0.793 tpr@1%=0.250 opTPR=0.573 opFPR=0.2968 (22s)
+chrono_all       all          s1 RandomForest (sup.)  auc=0.981 tpr@1%=0.894 opTPR=0.919 opFPR=0.0899 (11s)
+chrono_all       all          s1 XGBoost (sup.)       auc=0.974 tpr@1%=0.842 opTPR=0.932 opFPR=0.1407 (9s)
+chrono_all       all          s1 AMTEAD-v2            auc=0.558 tpr@1%=0.212 opTPR=0.338 opFPR=0.2808
+chrono_all       all          s1 AMTEAD-v2-SAD (semi-sup.) auc=0.752 tpr@1%=0.248 opTPR=0.541 opFPR=0.3148
+chrono_all       all          s1 v1-architecture (CAE+DeepSVDD) auc=0.535 tpr@1%=0.218 opTPR=0.330 opFPR=0.3126
+chrono_all       all          s1 CAE+DeepSVDD+SeqAE   auc=0.561 tpr@1%=0.218 opTPR=0.335 opFPR=0.2949
+chrono_all       all          s2 IsolationForest      auc=0.632 tpr@1%=0.304 opTPR=0.410 opFPR=0.1574 (1s)
+chrono_all       all          s2 CAE                  auc=0.550 tpr@1%=0.244 opTPR=0.340 opFPR=0.3126 (58s)
+chrono_all       all          s2 DeepSVDD             auc=0.513 tpr@1%=0.165 opTPR=0.286 opFPR=0.2425 (17s)
+chrono_all       all          s2 SeqAE                auc=0.725 tpr@1%=0.257 opTPR=0.317 opFPR=0.0251 (107s)
+chrono_all       all          s2 DeepSAD              auc=0.753 tpr@1%=0.243 opTPR=0.477 opFPR=0.2862 (57s)
+chrono_all       all          s2 RandomForest (sup.)  auc=0.978 tpr@1%=0.902 opTPR=0.909 opFPR=0.0716 (14s)
+chrono_all       all          s2 XGBoost (sup.)       auc=0.976 tpr@1%=0.843 opTPR=0.896 opFPR=0.1368 (12s)
+chrono_all       all          s2 AMTEAD-v2            auc=0.585 tpr@1%=0.245 opTPR=0.351 opFPR=0.3042
+chrono_all       all          s2 AMTEAD-v2-SAD (semi-sup.) auc=0.721 tpr@1%=0.246 opTPR=0.460 opFPR=0.3084
+chrono_all       all          s2 v1-architecture (CAE+DeepSVDD) auc=0.537 tpr@1%=0.226 opTPR=0.315 opFPR=0.2971
+chrono_all       all          s2 CAE+DeepSVDD+SeqAE   auc=0.571 tpr@1%=0.229 opTPR=0.327 opFPR=0.2766
+loho             2-39-131-30  s0 SumSqZ               auc=0.836 tpr@1%=0.424 opTPR=0.563 opFPR=0.1496 (0s)
+loho             2-39-131-30  s0 Mahalanobis          auc=0.898 tpr@1%=0.421 opTPR=0.683 opFPR=0.1085 (0s)
+loho             2-39-131-30  s0 PCA-recon            auc=0.904 tpr@1%=0.386 opTPR=0.774 opFPR=0.1615 (0s)
+loho             2-39-131-30  s0 IsolationForest      auc=0.894 tpr@1%=0.468 opTPR=0.541 opFPR=0.0674 (1s)
+loho             2-39-131-30  s0 ECOD                 auc=0.528 tpr@1%=0.000 opTPR=0.004 opFPR=0.0190 (1s)
+loho             2-39-131-30  s0 OC-SVM               auc=0.758 tpr@1%=0.410 opTPR=0.574 opFPR=0.1664 (1s)
+loho             2-39-131-30  s0 LOF                  auc=0.703 tpr@1%=0.370 opTPR=0.461 opFPR=0.1963 (3s)
+loho             2-39-131-30  s0 CAE                  auc=0.889 tpr@1%=0.427 opTPR=0.868 opFPR=0.2844 (72s)
+loho             2-39-131-30  s0 DeepSVDD             auc=0.577 tpr@1%=0.294 opTPR=0.483 opFPR=0.4031 (33s)
+loho             2-39-131-30  s0 SeqAE                auc=0.930 tpr@1%=0.423 opTPR=0.403 opFPR=0.0032 (85s)
+loho             2-39-131-30  s0 DeepSAD              auc=0.831 tpr@1%=0.407 opTPR=0.797 opFPR=0.3445 (56s)
+loho             2-39-131-30  s0 RandomForest (sup.)  auc=0.920 tpr@1%=0.639 opTPR=0.802 opFPR=0.1415 (6s)
+loho             2-39-131-30  s0 XGBoost (sup.)       auc=0.990 tpr@1%=0.919 opTPR=0.797 opFPR=0.0039 (9s)
+loho             2-39-131-30  s0 AMTEAD-v2            auc=0.788 tpr@1%=0.425 opTPR=0.426 opFPR=0.0105
+loho             2-39-131-30  s0 AMTEAD-v2-SAD (semi-sup.) auc=0.838 tpr@1%=0.415 opTPR=0.799 opFPR=0.3329
+loho             2-39-131-30  s0 v1-architecture (CAE+DeepSVDD) auc=0.669 tpr@1%=0.355 opTPR=0.586 opFPR=0.4610
+loho             2-39-131-30  s0 CAE+DeepSVDD+SeqAE   auc=0.699 tpr@1%=0.358 opTPR=0.587 opFPR=0.4017
+loho             2-39-131-30  s1 IsolationForest      auc=0.905 tpr@1%=0.469 opTPR=0.485 opFPR=0.0176 (1s)
+loho             2-39-131-30  s1 CAE                  auc=0.849 tpr@1%=0.373 opTPR=0.731 opFPR=0.2377 (102s)
+loho             2-39-131-30  s1 DeepSVDD             auc=0.523 tpr@1%=0.261 opTPR=0.419 opFPR=0.4828 (49s)
+loho             2-39-131-30  s1 SeqAE                auc=0.930 tpr@1%=0.426 opTPR=0.411 opFPR=0.0032 (118s)
+loho             2-39-131-30  s1 DeepSAD              auc=0.767 tpr@1%=0.396 opTPR=0.772 opFPR=0.4754 (21s)
+loho             2-39-131-30  s1 RandomForest (sup.)  auc=0.912 tpr@1%=0.604 opTPR=0.750 opFPR=0.0962 (6s)
+loho             2-39-131-30  s1 XGBoost (sup.)       auc=0.991 tpr@1%=0.912 opTPR=0.769 opFPR=0.0018 (5s)
+loho             2-39-131-30  s1 AMTEAD-v2            auc=0.788 tpr@1%=0.424 opTPR=0.424 opFPR=0.0102
+loho             2-39-131-30  s1 AMTEAD-v2-SAD (semi-sup.) auc=0.781 tpr@1%=0.401 opTPR=0.776 opFPR=0.4733
+loho             2-39-131-30  s1 v1-architecture (CAE+DeepSVDD) auc=0.623 tpr@1%=0.338 opTPR=0.533 opFPR=0.5025
+loho             2-39-131-30  s1 CAE+DeepSVDD+SeqAE   auc=0.650 tpr@1%=0.345 opTPR=0.533 opFPR=0.4480
+loho             2-39-131-30  s2 IsolationForest      auc=0.905 tpr@1%=0.454 opTPR=0.549 opFPR=0.0625 (1s)
+loho             2-39-131-30  s2 CAE                  auc=0.906 tpr@1%=0.419 opTPR=0.910 opFPR=0.2935 (44s)
+loho             2-39-131-30  s2 DeepSVDD             auc=0.586 tpr@1%=0.307 opTPR=0.380 opFPR=0.1454 (18s)
+loho             2-39-131-30  s2 SeqAE                auc=0.929 tpr@1%=0.425 opTPR=0.406 opFPR=0.0032 (56s)
+loho             2-39-131-30  s2 DeepSAD              auc=0.786 tpr@1%=0.433 opTPR=0.707 opFPR=0.3272 (15s)
+loho             2-39-131-30  s2 RandomForest (sup.)  auc=0.913 tpr@1%=0.611 opTPR=0.764 opFPR=0.1331 (6s)
+loho             2-39-131-30  s2 XGBoost (sup.)       auc=0.988 tpr@1%=0.899 opTPR=0.754 opFPR=0.0032 (6s)
+loho             2-39-131-30  s2 AMTEAD-v2            auc=0.788 tpr@1%=0.424 opTPR=0.426 opFPR=0.0109
+loho             2-39-131-30  s2 AMTEAD-v2-SAD (semi-sup.) auc=0.798 tpr@1%=0.431 opTPR=0.730 opFPR=0.3459
+loho             2-39-131-30  s2 v1-architecture (CAE+DeepSVDD) auc=0.742 tpr@1%=0.381 opTPR=0.488 opFPR=0.1854
+loho             2-39-131-30  s2 CAE+DeepSVDD+SeqAE   auc=0.774 tpr@1%=0.388 opTPR=0.487 opFPR=0.1236
+loho             2-39-139-28  s0 SumSqZ               auc=0.876 tpr@1%=0.516 opTPR=0.640 opFPR=0.1246 (0s)
+loho             2-39-139-28  s0 Mahalanobis          auc=0.923 tpr@1%=0.497 opTPR=0.670 opFPR=0.0512 (0s)
+loho             2-39-139-28  s0 PCA-recon            auc=0.899 tpr@1%=0.421 opTPR=0.616 opFPR=0.0532 (0s)
+loho             2-39-139-28  s0 IsolationForest      auc=0.918 tpr@1%=0.478 opTPR=0.572 opFPR=0.0277 (1s)
+loho             2-39-139-28  s0 ECOD                 auc=0.595 tpr@1%=0.001 opTPR=0.003 opFPR=0.0153 (1s)
+loho             2-39-139-28  s0 OC-SVM               auc=0.803 tpr@1%=0.495 opTPR=0.613 opFPR=0.0966 (1s)
+loho             2-39-139-28  s0 LOF                  auc=0.765 tpr@1%=0.488 opTPR=0.511 opFPR=0.0396 (1s)
+loho             2-39-139-28  s0 CAE                  auc=0.849 tpr@1%=0.474 opTPR=0.681 opFPR=0.1771 (23s)
+loho             2-39-139-28  s0 DeepSVDD             auc=0.659 tpr@1%=0.432 opTPR=0.456 opFPR=0.0541 (18s)
+loho             2-39-139-28  s0 SeqAE                auc=0.929 tpr@1%=0.503 opTPR=0.469 opFPR=0.0029 (30s)
+loho             2-39-139-28  s0 DeepSAD              auc=0.959 tpr@1%=0.740 opTPR=0.710 opFPR=0.0050 (12s)
+loho             2-39-139-28  s0 RandomForest (sup.)  auc=0.965 tpr@1%=0.757 opTPR=0.708 opFPR=0.0000 (6s)
+loho             2-39-139-28  s0 XGBoost (sup.)       auc=0.994 tpr@1%=0.912 opTPR=0.855 opFPR=0.0000 (4s)
+loho             2-39-139-28  s0 AMTEAD-v2            auc=0.841 tpr@1%=0.532 opTPR=0.516 opFPR=0.0029
+loho             2-39-139-28  s0 AMTEAD-v2-SAD (semi-sup.) auc=0.958 tpr@1%=0.728 opTPR=0.730 opFPR=0.0103
+loho             2-39-139-28  s0 v1-architecture (CAE+DeepSVDD) auc=0.709 tpr@1%=0.461 opTPR=0.486 opFPR=0.0656
+loho             2-39-139-28  s0 CAE+DeepSVDD+SeqAE   auc=0.734 tpr@1%=0.472 opTPR=0.491 opFPR=0.0413
+loho             2-39-139-28  s1 IsolationForest      auc=0.919 tpr@1%=0.445 opTPR=0.542 opFPR=0.0260 (1s)
+loho             2-39-139-28  s1 CAE                  auc=0.877 tpr@1%=0.470 opTPR=0.703 opFPR=0.1684 (24s)
+loho             2-39-139-28  s1 DeepSVDD             auc=0.636 tpr@1%=0.413 opTPR=0.477 opFPR=0.2546 (11s)
+loho             2-39-139-28  s1 SeqAE                auc=0.928 tpr@1%=0.518 opTPR=0.438 opFPR=0.0004 (36s)
+loho             2-39-139-28  s1 DeepSAD              auc=0.852 tpr@1%=0.503 opTPR=0.741 opFPR=0.2546 (16s)
+loho             2-39-139-28  s1 RandomForest (sup.)  auc=0.968 tpr@1%=0.779 opTPR=0.720 opFPR=0.0004 (6s)
+loho             2-39-139-28  s1 XGBoost (sup.)       auc=0.994 tpr@1%=0.912 opTPR=0.809 opFPR=0.0000 (2s)
+loho             2-39-139-28  s1 AMTEAD-v2            auc=0.844 tpr@1%=0.534 opTPR=0.504 opFPR=0.0004
+loho             2-39-139-28  s1 AMTEAD-v2-SAD (semi-sup.) auc=0.866 tpr@1%=0.514 opTPR=0.781 opFPR=0.2815
+loho             2-39-139-28  s1 v1-architecture (CAE+DeepSVDD) auc=0.697 tpr@1%=0.440 opTPR=0.531 opFPR=0.2831
+loho             2-39-139-28  s1 CAE+DeepSVDD+SeqAE   auc=0.720 tpr@1%=0.444 opTPR=0.551 opFPR=0.2658
+loho             2-39-139-28  s2 IsolationForest      auc=0.919 tpr@1%=0.441 opTPR=0.582 opFPR=0.0330 (1s)
+loho             2-39-139-28  s2 CAE                  auc=0.861 tpr@1%=0.472 opTPR=0.648 opFPR=0.1622 (27s)
+loho             2-39-139-28  s2 DeepSVDD             auc=0.651 tpr@1%=0.415 opTPR=0.435 opFPR=0.0813 (14s)
+loho             2-39-139-28  s2 SeqAE                auc=0.933 tpr@1%=0.521 opTPR=0.477 opFPR=0.0008 (36s)
+loho             2-39-139-28  s2 DeepSAD              auc=0.926 tpr@1%=0.677 opTPR=0.796 opFPR=0.1151 (15s)
+loho             2-39-139-28  s2 RandomForest (sup.)  auc=0.970 tpr@1%=0.785 opTPR=0.711 opFPR=0.0000 (6s)
+loho             2-39-139-28  s2 XGBoost (sup.)       auc=0.996 tpr@1%=0.924 opTPR=0.830 opFPR=0.0000 (4s)
+loho             2-39-139-28  s2 AMTEAD-v2            auc=0.846 tpr@1%=0.536 opTPR=0.513 opFPR=0.0008
+loho             2-39-139-28  s2 AMTEAD-v2-SAD (semi-sup.) auc=0.927 tpr@1%=0.691 opTPR=0.820 opFPR=0.1403
+loho             2-39-139-28  s2 v1-architecture (CAE+DeepSVDD) auc=0.711 tpr@1%=0.450 opTPR=0.473 opFPR=0.1139
+loho             2-39-139-28  s2 CAE+DeepSVDD+SeqAE   auc=0.744 tpr@1%=0.456 opTPR=0.475 opFPR=0.0764
+loho             2-39-89-25   s0 SumSqZ               auc=0.817 tpr@1%=0.477 opTPR=0.484 opFPR=0.0190 (0s)
+loho             2-39-89-25   s0 Mahalanobis          auc=0.871 tpr@1%=0.467 opTPR=0.595 opFPR=0.0324 (0s)
+loho             2-39-89-25   s0 PCA-recon            auc=0.839 tpr@1%=0.424 opTPR=0.874 opFPR=0.4903 (0s)
+loho             2-39-89-25   s0 IsolationForest      auc=0.882 tpr@1%=0.492 opTPR=0.494 opFPR=0.0115 (1s)
+loho             2-39-89-25   s0 ECOD                 auc=0.541 tpr@1%=0.005 opTPR=0.005 opFPR=0.0145 (1s)
+loho             2-39-89-25   s0 OC-SVM               auc=0.771 tpr@1%=0.431 opTPR=0.601 opFPR=0.2567 (1s)
+loho             2-39-89-25   s0 LOF                  auc=0.686 tpr@1%=0.395 opTPR=0.767 opFPR=0.6192 (1s)
+loho             2-39-89-25   s0 CAE                  auc=0.815 tpr@1%=0.417 opTPR=0.797 opFPR=0.3506 (22s)
+loho             2-39-89-25   s0 DeepSVDD             auc=0.675 tpr@1%=0.307 opTPR=0.608 opFPR=0.3618 (9s)
+loho             2-39-89-25   s0 SeqAE                auc=0.864 tpr@1%=0.495 opTPR=0.493 opFPR=0.0060 (28s)
+loho             2-39-89-25   s0 DeepSAD              auc=0.863 tpr@1%=0.457 opTPR=0.866 opFPR=0.3700 (15s)
+loho             2-39-89-25   s0 RandomForest (sup.)  auc=0.966 tpr@1%=0.836 opTPR=0.749 opFPR=0.0004 (5s)
+loho             2-39-89-25   s0 XGBoost (sup.)       auc=0.978 tpr@1%=0.841 opTPR=0.791 opFPR=0.0041 (2s)
+loho             2-39-89-25   s0 AMTEAD-v2            auc=0.752 tpr@1%=0.430 opTPR=0.577 opFPR=0.2545
+loho             2-39-89-25   s0 AMTEAD-v2-SAD (semi-sup.) auc=0.862 tpr@1%=0.456 opTPR=0.901 opFPR=0.4687
+loho             2-39-89-25   s0 v1-architecture (CAE+DeepSVDD) auc=0.730 tpr@1%=0.390 opTPR=0.702 opFPR=0.4821
+loho             2-39-89-25   s0 CAE+DeepSVDD+SeqAE   auc=0.753 tpr@1%=0.396 opTPR=0.754 opFPR=0.5063
+loho             2-39-89-25   s1 IsolationForest      auc=0.891 tpr@1%=0.486 opTPR=0.490 opFPR=0.0108 (1s)
+loho             2-39-89-25   s1 CAE                  auc=0.814 tpr@1%=0.412 opTPR=0.842 opFPR=0.4098 (21s)
+loho             2-39-89-25   s1 DeepSVDD             auc=0.615 tpr@1%=0.250 opTPR=0.415 opFPR=0.2653 (9s)
+loho             2-39-89-25   s1 SeqAE                auc=0.873 tpr@1%=0.477 opTPR=0.474 opFPR=0.0067 (20s)
+loho             2-39-89-25   s1 DeepSAD              auc=0.820 tpr@1%=0.442 opTPR=0.757 opFPR=0.3241 (8s)
+loho             2-39-89-25   s1 RandomForest (sup.)  auc=0.963 tpr@1%=0.800 opTPR=0.745 opFPR=0.0011 (5s)
+loho             2-39-89-25   s1 XGBoost (sup.)       auc=0.976 tpr@1%=0.820 opTPR=0.830 opFPR=0.0123 (2s)
+loho             2-39-89-25   s1 AMTEAD-v2            auc=0.754 tpr@1%=0.427 opTPR=0.580 opFPR=0.2537
+loho             2-39-89-25   s1 AMTEAD-v2-SAD (semi-sup.) auc=0.822 tpr@1%=0.446 opTPR=0.817 opFPR=0.4348
+loho             2-39-89-25   s1 v1-architecture (CAE+DeepSVDD) auc=0.708 tpr@1%=0.376 opTPR=0.547 opFPR=0.3182
+loho             2-39-89-25   s1 CAE+DeepSVDD+SeqAE   auc=0.734 tpr@1%=0.383 opTPR=0.570 opFPR=0.3100
+loho             2-39-89-25   s2 IsolationForest      auc=0.880 tpr@1%=0.496 opTPR=0.496 opFPR=0.0101 (1s)
+loho             2-39-89-25   s2 CAE                  auc=0.831 tpr@1%=0.407 opTPR=0.783 opFPR=0.2932 (14s)
+loho             2-39-89-25   s2 DeepSVDD             auc=0.642 tpr@1%=0.285 opTPR=0.507 opFPR=0.2578 (7s)
+loho             2-39-89-25   s2 SeqAE                auc=0.865 tpr@1%=0.488 opTPR=0.485 opFPR=0.0060 (17s)
+loho             2-39-89-25   s2 DeepSAD              auc=0.763 tpr@1%=0.417 opTPR=0.681 opFPR=0.3875 (8s)
+loho             2-39-89-25   s2 RandomForest (sup.)  auc=0.960 tpr@1%=0.819 opTPR=0.753 opFPR=0.0030 (5s)
+loho             2-39-89-25   s2 XGBoost (sup.)       auc=0.978 tpr@1%=0.824 opTPR=0.829 opFPR=0.0108 (2s)
+loho             2-39-89-25   s2 AMTEAD-v2            auc=0.751 tpr@1%=0.428 opTPR=0.579 opFPR=0.2575
+loho             2-39-89-25   s2 AMTEAD-v2-SAD (semi-sup.) auc=0.765 tpr@1%=0.421 opTPR=0.759 opFPR=0.4553
+loho             2-39-89-25   s2 v1-architecture (CAE+DeepSVDD) auc=0.721 tpr@1%=0.378 opTPR=0.646 opFPR=0.3841
+loho             2-39-89-25   s2 CAE+DeepSVDD+SeqAE   auc=0.750 tpr@1%=0.382 opTPR=0.689 opFPR=0.3886
+loho             GS_1         s0 SumSqZ               auc=0.295 tpr@1%=0.000 opTPR=0.000 opFPR=0.0447 (0s)
+loho             GS_1         s0 Mahalanobis          auc=0.182 tpr@1%=0.000 opTPR=0.000 opFPR=0.0441 (0s)
+loho             GS_1         s0 PCA-recon            auc=0.382 tpr@1%=0.000 opTPR=0.000 opFPR=0.0340 (0s)
+loho             GS_1         s0 IsolationForest      auc=0.298 tpr@1%=0.000 opTPR=0.000 opFPR=0.0761 (1s)
+loho             GS_1         s0 ECOD                 auc=0.386 tpr@1%=0.000 opTPR=0.000 opFPR=0.0229 (1s)
+loho             GS_1         s0 OC-SVM               auc=0.325 tpr@1%=0.000 opTPR=0.001 opFPR=0.1798 (1s)
+loho             GS_1         s0 LOF                  auc=0.492 tpr@1%=0.000 opTPR=0.150 opFPR=0.3309 (0s)
+loho             GS_1         s0 CAE                  auc=0.197 tpr@1%=0.000 opTPR=0.002 opFPR=0.1862 (13s)
+loho             GS_1         s0 DeepSVDD             auc=0.382 tpr@1%=0.000 opTPR=0.123 opFPR=0.1745 (6s)
+loho             GS_1         s0 SeqAE                auc=0.103 tpr@1%=0.000 opTPR=0.000 opFPR=0.0505 (17s)
+loho             GS_1         s0 DeepSAD              auc=0.435 tpr@1%=0.000 opTPR=0.130 opFPR=0.1644 (8s)
+loho             GS_1         s0 RandomForest (sup.)  auc=0.183 tpr@1%=0.000 opTPR=0.006 opFPR=0.0809 (5s)
+loho             GS_1         s0 XGBoost (sup.)       auc=0.221 tpr@1%=0.007 opTPR=0.010 opFPR=0.0117 (2s)
+loho             GS_1         s0 AMTEAD-v2            auc=0.257 tpr@1%=0.000 opTPR=0.000 opFPR=0.1250
+loho             GS_1         s0 AMTEAD-v2-SAD (semi-sup.) auc=0.402 tpr@1%=0.000 opTPR=0.130 opFPR=0.1649
+loho             GS_1         s0 v1-architecture (CAE+DeepSVDD) auc=0.349 tpr@1%=0.000 opTPR=0.123 opFPR=0.1777
+loho             GS_1         s0 CAE+DeepSVDD+SeqAE   auc=0.305 tpr@1%=0.000 opTPR=0.122 opFPR=0.1718
+loho             GS_1         s1 IsolationForest      auc=0.308 tpr@1%=0.000 opTPR=0.000 opFPR=0.1027 (1s)
+loho             GS_1         s1 CAE                  auc=0.292 tpr@1%=0.000 opTPR=0.000 opFPR=0.1601 (15s)
+loho             GS_1         s1 DeepSVDD             auc=0.399 tpr@1%=0.000 opTPR=0.106 opFPR=0.1441 (7s)
+loho             GS_1         s1 SeqAE                auc=0.111 tpr@1%=0.000 opTPR=0.000 opFPR=0.0447 (17s)
+loho             GS_1         s1 DeepSAD              auc=0.402 tpr@1%=0.000 opTPR=0.103 opFPR=0.1543 (8s)
+loho             GS_1         s1 RandomForest (sup.)  auc=0.239 tpr@1%=0.002 opTPR=0.007 opFPR=0.0590 (5s)
+loho             GS_1         s1 XGBoost (sup.)       auc=0.208 tpr@1%=0.005 opTPR=0.006 opFPR=0.0112 (2s)
+loho             GS_1         s1 AMTEAD-v2            auc=0.266 tpr@1%=0.000 opTPR=0.000 opFPR=0.0883
+loho             GS_1         s1 AMTEAD-v2-SAD (semi-sup.) auc=0.367 tpr@1%=0.000 opTPR=0.096 opFPR=0.1505
+loho             GS_1         s1 v1-architecture (CAE+DeepSVDD) auc=0.374 tpr@1%=0.000 opTPR=0.107 opFPR=0.1511
+loho             GS_1         s1 CAE+DeepSVDD+SeqAE   auc=0.325 tpr@1%=0.000 opTPR=0.106 opFPR=0.1532
+loho             GS_1         s2 IsolationForest      auc=0.266 tpr@1%=0.000 opTPR=0.000 opFPR=0.0851 (1s)
+loho             GS_1         s2 CAE                  auc=0.206 tpr@1%=0.000 opTPR=0.001 opFPR=0.1729 (16s)
+loho             GS_1         s2 DeepSVDD             auc=0.405 tpr@1%=0.000 opTPR=0.133 opFPR=0.2176 (8s)
+loho             GS_1         s2 SeqAE                auc=0.106 tpr@1%=0.000 opTPR=0.000 opFPR=0.0532 (18s)
+loho             GS_1         s2 DeepSAD              auc=0.427 tpr@1%=0.000 opTPR=0.129 opFPR=0.1734 (10s)
+loho             GS_1         s2 RandomForest (sup.)  auc=0.206 tpr@1%=0.002 opTPR=0.009 opFPR=0.0787 (5s)
+loho             GS_1         s2 XGBoost (sup.)       auc=0.204 tpr@1%=0.004 opTPR=0.010 opFPR=0.0223 (2s)
+loho             GS_1         s2 AMTEAD-v2            auc=0.255 tpr@1%=0.000 opTPR=0.000 opFPR=0.1080
+loho             GS_1         s2 AMTEAD-v2-SAD (semi-sup.) auc=0.386 tpr@1%=0.000 opTPR=0.126 opFPR=0.1681
+loho             GS_1         s2 v1-architecture (CAE+DeepSVDD) auc=0.358 tpr@1%=0.000 opTPR=0.133 opFPR=0.2213
+loho             GS_1         s2 CAE+DeepSVDD+SeqAE   auc=0.306 tpr@1%=0.000 opTPR=0.130 opFPR=0.2096
+done 12:31:01
