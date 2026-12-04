@@ -33,16 +33,16 @@
 }
 
 \author{
-\IEEEauthorblockN{Aditya Mohan Srivastava\IEEEauthorrefmark{1}}
-\IEEEauthorblockA{\IEEEauthorrefmark{1}School of Cyber Security and Digital Forensics\\
+\IEEEauthorblockN{Aditya Mohan Srivastava}
+\IEEEauthorblockA{Department of Cyber Security and Digital Forensics\\
 National Forensic Sciences University, Tripura Campus\\
-Email: srivastavaadityamohan@gmail.com\\
-ORCID: \underline{\hspace{3cm}}}
+Tripura, India\\
+Email: srivastavaadityamohan@gmail.com}
 \and
-\IEEEauthorblockN{Rahul Kumar Dubey\IEEEauthorrefmark{2}}
-\IEEEauthorblockA{\IEEEauthorrefmark{2}Bosch\\
-Email: rahul.dubey@bosh.in.com\\
-ORCID: \underline{\hspace{3cm}}}
+\IEEEauthorblockN{Dr.\ Panem Charanarur}
+\IEEEauthorblockA{Department of Cyber Security and Digital Forensics\\
+National Forensic Sciences University, Goa Campus\\
+Goa, India}
 }
 
 \maketitle
@@ -373,7 +373,10 @@ each policy on legitimate users is measured by replaying the real request logs
 
 \subsection{CICEV2023 Dataset}
 
-We evaluate AMTEAD on CICEV2023 \cite{kim2023}, developed by the Canadian Institute for Cybersecurity.
+We evaluate AMTEAD on CICEV2023 \cite{kim2023}, developed by the Canadian Institute for Cybersecurity
+and available from its dataset page\footnote{\url{https://www.unb.ca/cic/datasets/cicev2023.html}} and
+from a public Kaggle mirror\footnote{\url{https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling}}
+that we use for all experiments.
 The dataset records DDoS attacks against the authentication service of an EV charging test bed with
 three charging-station hosts and one grid server. It contains four attack types (\textit{Correct\_ID},
 \textit{Wrong\_ID}, \textit{Wrong\_EV\_TS}, \textit{Wrong\_CS\_TS}), each recorded with random
@@ -817,6 +820,19 @@ of \res{opfpr@blocked@v2}\,\% at a 1\,\% target in known regimes, but also that 
 version does not hold, that classical detectors match deep one-class models, and that calibration and
 mitigation break under regime change and identity reuse. We release the detector, the benchmark and the
 log-replay study so that future work on EV charging security can be compared on the same terms.
+
+\section*{Data and Code Availability}
+
+\begin{itemize}
+\item \textbf{Dataset:} CICEV2023 \cite{kim2023},
+\url{https://www.unb.ca/cic/datasets/cicev2023.html}; Kaggle mirror used here,
+\url{https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling}.
+\item \textbf{Code, models and results:} the detector, the benchmark, all result files and the scripts
+that generate every table and figure of this paper, \url{https://github.com/aditya-stv/ev}.
+\item \textbf{Live dashboard:} the released detector replayed window by window on the held-out test
+windows, with every live decision checked against the offline evaluation,
+\url{https://adityastviitm-amtead.hf.space}.
+\end{itemize}
 
 \section*{Acknowledgments}
 

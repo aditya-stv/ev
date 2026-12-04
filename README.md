@@ -160,4 +160,14 @@ https://www.unb.ca/cic/datasets/cicev2023.html
 
 ## Authors
 
-Aditya Mohan Srivastava (NFSU Tripura) · Rahul Kumar Dubey (Bosch)
+- Aditya Mohan Srivastava, Department of Cyber Security and Digital Forensics, National Forensic
+  Sciences University, Tripura Campus
+- Dr. Panem Charanarur, Department of Cyber Security and Digital Forensics, National Forensic Sciences
+  University, Goa Campus
+
+## Links
+
+- Paper: `latex/main.tex` (compiled: `latex/main.pdf`)
+- Live dashboard: https://adityastviitm-amtead.hf.space
+- Dataset: https://www.unb.ca/cic/datasets/cicev2023.html (Kaggle mirror used here:
+  https://www.kaggle.com/datasets/agungpambudi/secure-intrusion-detection-ddos-attacks-profiling)

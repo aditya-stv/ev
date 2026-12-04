@@ -132,7 +132,7 @@ windows of the rotated-blocked protocol, and checks every live decision against 
 
 On these windows the detector reaches AUROC 0.910 at 0.63 % false-positive rate. It does not keep that
 false-alarm rate under regime change (4.2 % on unseen attack types, 12.9 % under benign traffic surges,
-9.4 % on new hosts). Code, paper and full results: https://github.com/aditya-stv/ev (branch rework-v2).
+9.4 % on new hosts). Code, paper and full results: https://github.com/aditya-stv/ev
 
 Run locally without Docker:
 

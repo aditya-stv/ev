@@ -4,8 +4,9 @@
  */
 
 const GROUP_ORDER = ['level', 'spread', 'shape', 'dynamics', 'spectral', 'ratio'];
+// Display names follow the paper (Sec. III-F): THROTTLE x% removes x% of requests, BLOCK admits 10%.
 const TIER_LABEL = {
-  ALLOW: 'ALLOW', THROTTLE_75: 'ADMIT 75%', THROTTLE_50: 'ADMIT 50%', THROTTLE_25: 'ADMIT 25%', RESTRICT_10: 'ADMIT 10%',
+  ALLOW: 'ALLOW', THROTTLE_75: 'THROTTLE 25%', THROTTLE_50: 'THROTTLE 50%', THROTTLE_25: 'THROTTLE 75%', RESTRICT_10: 'BLOCK',
 };
 const TIER_COLOR_VAR = {
   ALLOW: '--allow', THROTTLE_75: '--monitor', THROTTLE_50: '--throttle25', THROTTLE_25: '--throttle75', RESTRICT_10: '--block',
@@ -179,7 +180,7 @@ function renderDistribution(session) {
         <div class="dist-row"><span>Session</span><div class="stack">${stack(s)}</div></div>
         <div class="dist-row"><span>All held-out</span><div class="stack">${stack(bm[cls])}</div></div>
         <table class="dist-table">
-          <tr><th></th>${tiers.map(t => `<th>${TIER_LABEL[t].replace('ADMIT ', '')}</th>`).join('')}</tr>
+          <tr><th></th>${tiers.map(t => `<th>${TIER_LABEL[t].replace('THROTTLE ', 'THR ')}</th>`).join('')}</tr>
           <tr><td>Session</td>${tiers.map(t => `<td>${s[t] || 0}</td>`).join('')}</tr>
           <tr><td>All</td>${tiers.map(t => `<td>${bm[cls][t]}</td>`).join('')}</tr>
         </table>

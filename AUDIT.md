@@ -306,7 +306,7 @@ Ranked by value for effort. Items 1–4 are close to mandatory; 5–8 are where 
 10. **Drift and adaptation.** Rolling recalibration of the conformal threshold; per-host baselines; federated training of the autoencoder across stations (two of your reference PDFs are federated-learning IDS papers to position against).
 11. **Edge deployment study.** ONNX + int8 quantisation, memory and energy on Raspberry-Pi-class hardware, and the overhead of the `perf` collection itself.
 12. **Unify with the CMA work.** A two-layer charging-station defence: system layer (authentication DDoS from counters) and session layer (charge manipulation from session parameters, with your market-cost impact model). That is a journal-length paper.
-13. **Own data.** A small testbed with an open-source charging stack and `perf stat`, or field data via the Bosch side, would answer the "simulated dataset" objection directly.
+13. **Own data.** A small testbed with an open-source charging stack and `perf stat`, or field data from an industry partner, would answer the "simulated dataset" objection directly.
 
 ---
 
