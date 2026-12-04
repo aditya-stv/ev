@@ -1,8 +1,8 @@
 @echo off
 title AMTEAD EVCI Security Console
 echo ======================================================================
-echo   AMTEAD-v2 EVCI Security Console
-echo   Live AMTEAD-v2 inference on held-out CICEV2023 test windows
+echo   AMTEAD EVCI Security Console
+echo   Live AMTEAD inference on held-out CICEV2023 test windows
 echo ======================================================================
 echo.
 cd /d "%~dp0"

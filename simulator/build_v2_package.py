@@ -1,6 +1,6 @@
 """Build the playback package for the v2 console: simulator/data/cicev_v2_package.pkl.
 
-Replays the released AMTEAD-v2 detector (models_v2/) on the test blocks of the rotated-blocked
+Replays the released AMTEAD detector (models_v2/) on the test blocks of the rotated-blocked
 protocol: windows sample-disjoint from every training and calibration window. For each window it
 stores the raw signal, every scoring intermediate and the offline streaming decision (CUSUM and
 tier, state reset at the start of each contiguous segment), plus the streaming state *before* the

@@ -1,7 +1,7 @@
 """
-AMTEAD-v2 EVCI Security Console - Server
+AMTEAD EVCI Security Console - Server
 ========================================
-FastAPI + WebSocket server. Every streamed step runs the released AMTEAD-v2 detector live on an
+FastAPI + WebSocket server. Every streamed step runs the released AMTEAD detector live on an
 authentic CICEV2023 test window (rotated-blocked protocol, sample-disjoint from training), updates the
 host's CUSUM and admission tier, and checks the live decision against the offline evaluation.
 
@@ -37,7 +37,7 @@ SPEEDS = (0.5, 1.0, 2.0, 5.0, 10.0)
 BASE_INTERVAL_S = 1.0
 MAX_CLIENTS = 200
 
-app = FastAPI(title="AMTEAD-v2 EVCI Security Console")
+app = FastAPI(title="AMTEAD EVCI Security Console")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 data_mgr = CICEVDataManager()

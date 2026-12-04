@@ -1,5 +1,5 @@
 /**
- * AMTEAD-v2 EVCI Security Console - client controller.
+ * AMTEAD EVCI Security Console - client controller.
  * Receives live inference telemetry over WebSocket; all controls go through POST /api/control.
  */
 
@@ -89,7 +89,7 @@ async function loadConfig() {
 
   const bm = cfg.benchmark;
   const lat = mc.latency || {};
-  $('sbModel').textContent = `models_v2 · ${mc.components.join(' + ')} · per-host scaling · no pickled code`;
+  $('sbModel').textContent = `released model · ${mc.components.join(' + ')} · per-host scaling · no pickled code`;
   $('sbSplit').textContent = `${bm.n} held-out windows (${bm.normal_samples} normal / ${bm.attack_samples} attack) in ${bm.segments} segments`;
   $('sbNorm').textContent = lat.single_p50_ms ? `Offline latency p50 ${lat.single_p50_ms.toFixed(1)} ms · p99 ${lat.single_p99_ms.toFixed(1)} ms` : '';
 }

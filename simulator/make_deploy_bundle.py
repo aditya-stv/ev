@@ -1,5 +1,5 @@
 """
-Assemble a self-contained, Docker-ready web service folder for the AMTEAD-v2 console:
+Assemble a self-contained, Docker-ready web service folder for the AMTEAD console:
 
     ../amtead-webapp/
         app.py, Dockerfile, requirements.txt, README.md, .dockerignore
@@ -69,12 +69,12 @@ def _zerogpu_startup():
         startup()
 
 import uvicorn
-from server import app  # AMTEAD-v2 FastAPI app: console at "/", WebSocket at /ws/telemetry
+from server import app  # AMTEAD FastAPI app: console at "/", WebSocket at /ws/telemetry
 
 try:  # small Gradio page at /gradio so the Gradio SDK runtime is satisfied
     import gradio as gr
-    with gr.Blocks(title="AMTEAD-v2") as about:
-        gr.Markdown("## AMTEAD-v2 EVCI Security Console\\n\\nThe live console is at the [root URL](/).")
+    with gr.Blocks(title="AMTEAD") as about:
+        gr.Markdown("## AMTEAD EVCI Security Console\\n\\nThe live console is at the [root URL](/).")
     app = gr.mount_gradio_app(app, about, path="/gradio")
 except Exception as exc:  # gradio not installed (Docker/VPS): serve the console only
     print(f"[app] Gradio page not mounted: {exc}")
@@ -112,7 +112,7 @@ CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-7860} --worke
 
 README = """\
 ---
-title: AMTEAD-v2 EVCI Security Console
+title: AMTEAD EVCI Security Console
 emoji: ⚡
 colorFrom: blue
 colorTo: gray
@@ -123,10 +123,10 @@ app_file: app.py
 pinned: false
 ---
 
-# AMTEAD-v2 EVCI Security Console
+# AMTEAD EVCI Security Console
 
 Label-free DDoS detection on hardware performance counters for EV charging authentication. The console
-replays the released AMTEAD-v2 detector (LOF + two-sided sequence autoencoder, per-host split-conformal
+replays the released AMTEAD detector (LOF + two-sided sequence autoencoder, per-host split-conformal
 thresholds at alpha = 1 %, CUSUM alarm, five admission tiers) live on the 5,823 held-out CICEV2023 test
 windows of the rotated-blocked protocol, and checks every live decision against the offline evaluation.
 

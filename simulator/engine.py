@@ -1,5 +1,5 @@
 """
-AMTEAD-v2 simulation engine
+AMTEAD simulation engine
 ===========================
 Runs the released detector (models_v2/, amtead.inference.Detector) live on one 25-sample HPC window:
 
@@ -31,7 +31,7 @@ class AMTEADv2Engine:
         model_dir = Path(model_dir or ROOT / "models_v2")
         self.det = Detector.load(str(model_dir))
         self.names = list(self.det.names)
-        print(f"[AMTEAD-v2 Engine] Loaded {model_dir.name}: components={self.det.components}, "
+        print(f"[AMTEAD Engine] Loaded {model_dir.name}: components={self.det.components}, "
               f"alpha={self.det.alpha}, cusum_h={self.det.cusum_h}")
 
     def infer(self, window: np.ndarray, host: str, state_prev: dict) -> tuple[dict, dict]:

@@ -1,6 +1,6 @@
 """Shared definitions for the v2 console (package builder, engine and server).
 
-Decision path of AMTEAD-v2 (amtead/inference.py):
+Decision path of AMTEAD (amtead/inference.py):
   46 window features -> per-host robust scaler -> LOF z, SeqAE |z| -> mean fusion z
   -> per-host split-conformal threshold (alpha = 1 %) -> CUSUM alarm and admission tier.
 
