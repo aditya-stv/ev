@@ -45,6 +45,16 @@ def tex_escape(s):
     return s.replace("_", "\\_").replace("&", "\\&").replace("%", "\\%")
 
 
+# Names printed in the paper (result files keep their internal method keys).
+DISPLAY = {"AMTEAD-v2": "AMTEAD", "AMTEAD-v2-SAD (semi-sup.)": "AMTEAD+DeepSAD (semi-sup.)",
+           "v1-architecture (CAE+DeepSVDD)": "CAE+DeepSVDD", "per_host": "Per host",
+           "per_host_type": "Per host type", "pooled": "Pooled"}
+
+
+def disp(m):
+    return tex_escape(DISPLAY.get(str(m), str(m)))
+
+
 def load(name):
     p = os.path.join(RES, name)
     if not os.path.exists(p):
@@ -91,7 +101,7 @@ def main_table(df, metric, fname, caption, label):
                 continue
             mu, sd = float(r["mean"].iloc[0]), float(r["std"].fillna(0).iloc[0])
             cells.append(fmt(mu, sd, bold=(p in best and abs(mu - best[p]) < 1e-9)))
-        lines.append(f"{g if g != last else ''} & {tex_escape(m)} & " + " & ".join(cells) + " \\\\")
+        lines.append(f"{g if g != last else ''} & {disp(m)} & " + " & ".join(cells) + " \\\\")
         last = g
     lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table*}"]
     with open(os.path.join(TAB, fname), "w") as f:
@@ -121,7 +131,7 @@ def operating_table(df):
     for _, r in T.iterrows():
         if last is not None and r.protocol != last:
             lines.append("\\midrule")
-        lines.append(f"{PROTO_TEX[r.protocol] if r.protocol != last else ''} & {tex_escape(r.method)} & "
+        lines.append(f"{PROTO_TEX[r.protocol] if r.protocol != last else ''} & {disp(r.method)} & "
                      f"{r.op_tpr:.3f} & {100 * r.op_fpr:.2f}\\,\\% & {r.op_fa_per_hour:.0f} \\\\")
         last = r.protocol
     lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
@@ -148,11 +158,11 @@ def ablation_tables():
         P = G.pivot_table(index=piv_index, columns=key, values="mean")
         cols = list(P.columns)
         lines = ["\\begin{tabular}{" + "l" * len(piv_index) + "c" * len(cols) + "}", "\\toprule",
-                 " & ".join(c.capitalize() for c in piv_index) + " & " + " & ".join(tex_escape(str(c)) for c in cols)
+                 " & ".join(c.capitalize() for c in piv_index) + " & " + " & ".join(disp(c) for c in cols)
                  + " \\\\", "\\midrule"]
         for ix, r in P.iterrows():
             ix = ix if isinstance(ix, tuple) else (ix,)
-            lab = [PROTO_TEX.get(str(v), tex_escape(str(v))) for v in ix]
+            lab = [PROTO_TEX.get(str(v), disp(v)) for v in ix]
             lines.append(" & ".join(lab) + " & " + " & ".join("--" if np.isnan(v) else f"{v:.3f}" for v in r.values)
                          + " \\\\")
         lines += ["\\bottomrule", "\\end{tabular}"]

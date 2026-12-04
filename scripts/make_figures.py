@@ -65,7 +65,7 @@ def fig_protocols():
     D = pd.DataFrame(rows)
     methods = ["IsolationForest", "LOF", "v1-architecture (CAE+DeepSVDD)", "AMTEAD-v2",
                "AMTEAD-v2-SAD (semi-sup.)", "XGBoost (sup.)"]
-    names = ["Isolation Forest", "LOF", "v1 architecture", "AMTEAD-v2", "AMTEAD-v2 + 200 labels", "XGBoost (sup.)"]
+    names = ["Isolation Forest", "LOF", "CAE+Deep SVDD", "AMTEAD", "AMTEAD + 200 labels", "XGBoost (sup.)"]
     protos = ["blocked_all", "loato", "gaussian_holdout", "loho", "chrono_all"]
     pn = ["Blocked", "LOATO\n(zero-day)", "Gaussian\nhold-out", "LOHO\n(new host)", "Chrono."]
     A = D.groupby(["protocol", "method", "seed"])["auroc"].mean().reset_index() \
@@ -93,7 +93,7 @@ def fig_scenarios():
     ht = np.where(host == "GS_1", "GS", "CS")
     cells = [("CS", "Gaussian_Off"), ("CS", "Gaussian_On"), ("GS", "Gaussian_Off"), ("GS", "Gaussian_On")]
     cn = ["CS, off", "CS, on", "GS, off", "GS, on"]
-    methods = [("LOF", "LOF"), ("SeqAE", "SeqAE (one-sided)"), ("AMTEAD-v2", "AMTEAD-v2"),
+    methods = [("LOF", "LOF"), ("SeqAE", "SeqAE (one-sided)"), ("AMTEAD-v2", "AMTEAD"),
                ("XGBoost (sup.)", "XGBoost (sup.)")]
     fig, ax = plt.subplots(figsize=(3.4, 2.2))
     w = 0.2
@@ -170,8 +170,8 @@ def fig_traces():
 
 
 ROC_METHODS = [("IsolationForest", "Isolation Forest"), ("LOF", "LOF"),
-               ("v1-architecture (CAE+DeepSVDD)", "v1 architecture"), ("AMTEAD-v2", "AMTEAD-v2"),
-               ("AMTEAD-v2-SAD (semi-sup.)", "AMTEAD-v2 + 200 labels"), ("XGBoost (sup.)", "XGBoost (sup.)")]
+               ("v1-architecture (CAE+DeepSVDD)", "CAE+Deep SVDD"), ("AMTEAD-v2", "AMTEAD"),
+               ("AMTEAD-v2-SAD (semi-sup.)", "AMTEAD + 200 labels"), ("XGBoost (sup.)", "XGBoost (sup.)")]
 
 
 def _pooled(paths, m, seed=0):
@@ -236,8 +236,8 @@ def fig_loato_folds():
     D = pd.DataFrame(json.load(open(os.path.join(RES, "benchmark_per_host.json"))))
     D = D[D.protocol == "loato"]
     folds = ["Correct_ID", "Wrong_ID", "Wrong_EV_TS", "Wrong_CS_TS"]
-    methods = [("IsolationForest", "Isolation Forest"), ("LOF", "LOF"), ("AMTEAD-v2", "AMTEAD-v2"),
-               ("AMTEAD-v2-SAD (semi-sup.)", "AMTEAD-v2 + 200 labels")]
+    methods = [("IsolationForest", "Isolation Forest"), ("LOF", "LOF"), ("AMTEAD-v2", "AMTEAD"),
+               ("AMTEAD-v2-SAD (semi-sup.)", "AMTEAD + 200 labels")]
     G = D.groupby(["fold", "method"])[["auroc", "op_fpr"]].mean()
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.1))
     w = 0.2
@@ -262,7 +262,7 @@ def fig_robustness():
     Gr = pd.DataFrame(json.load(open(os.path.join(RES, "ablation_groups.json"))))
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.2))
     for i, (m, nm) in enumerate([("IsolationForest", "Isolation Forest"), ("LOF", "LOF"),
-                                 ("SeqAE", "SeqAE"), ("AMTEAD-v2", "AMTEAD-v2")]):
+                                 ("SeqAE", "SeqAE"), ("AMTEAD-v2", "AMTEAD")]):
         g = Cn[Cn.method == m].groupby("contamination").auroc.agg(["mean", "std"])
         axs[0].errorbar(100 * g.index, g["mean"], yerr=g["std"], lw=1.8, marker="o", ms=4, capsize=2,
                         color=C[[0, 1, 2, 3][i]], label=nm)
